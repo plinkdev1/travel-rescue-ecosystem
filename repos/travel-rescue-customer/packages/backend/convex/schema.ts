@@ -1,0 +1,859 @@
+import { defineSchema, defineTable } from "convex/server";
+import { v } from "convex/values";
+
+/**
+ * Travel Rescue — canonical Convex schema (PRD §6).
+ *
+ * Conventions (PRD §4.1 / §6):
+ * - Money is stored as integer **minor units** (cents) in fields suffixed
+ *   `Minor`, always paired with an explicit `currency` where it can vary.
+ * - Geo is `{ lat, lng }` plus a coarse `geohash` string for nearby queries.
+ * - Timestamps are `number` (epoch ms). Convex also provides `_creationTime`.
+ * - Every field used in a `withIndex` lookup has a matching index.
+ * - The model is multi-tenant + vertical-configurable from day one: variability
+ *   is gated behind `tenants.featureFlags` / `fulfillmentModes` / `verticalConfig`
+ *   rather than over-abstracting the concrete rescue domain.
+ */
+
+// ---------------------------------------------------------------------------
+// Reusable value validators
+// ---------------------------------------------------------------------------
+
+const geo = v.object({ lat: v.number(), lng: v.number() });
+
+const money = (currencyRequired = false) =>
+  currencyRequired
+    ? { amountMinor: v.number(), currency: v.string() }
+    : { amountMinor: v.number(), currency: v.optional(v.string()) };
+
+const weeklyHours = v.object({
+  open24h: v.boolean(),
+  // 0 = Monday … 6 = Sunday. Each entry may be closed or carry open/close "HH:mm".
+  days: v.array(
+    v.object({
+      day: v.number(),
+      closed: v.optional(v.boolean()),
+      open: v.optional(v.string()),
+      close: v.optional(v.string()),
+    }),
+  ),
+});
+
+// Canonical reservation lifecycle (PRD §6.3). Kept as a literal union so the
+// pure state machine in lib/reservationStateMachine.ts is the single source of
+// truth for *transitions*, while the schema enforces the set of valid values.
+export const reservationStatusValidator = v.union(
+  v.literal("pending_payment"),
+  v.literal("confirmed"),
+  v.literal("dispatched"),
+  v.literal("picked_up"),
+  v.literal("active"),
+  v.literal("return_initiated"),
+  v.literal("returned"),
+  v.literal("completed"),
+  v.literal("cancelled"),
+  v.literal("disputed"),
+);
+
+const fulfillmentMode = v.union(
+  v.literal("spot_pickup"),
+  v.literal("delivery"),
+  v.literal("locker"),
+);
+
+const userRole = v.union(
+  v.literal("owner"), // tenant/client owner — superadmin (provisions all accounts)
+  v.literal("customer"),
+  v.literal("admin"),
+  v.literal("merchant"),
+  v.literal("spot_owner"),
+  v.literal("agent"),
+  v.literal("driver"), // ride-hailing-style delivery/pickup of kits (E10)
+  v.literal("servicer"), // laundry / repair / recycle of returned kits (E10)
+  v.literal("host"), // renting-spot host partner — rents to walk-ins (F)
+);
+
+// Configurable fee rule: basis points of rental, or a fixed minor-unit amount.
+const feeRule = v.object({
+  kind: v.union(v.literal("bps"), v.literal("fixed")),
+  value: v.number(),
+});
+
+// Tenant-editable multi-party payout schedule (Admin "Fees & payouts" tab — E11).
+const feeConfig = v.object({
+  platformCommissionBps: v.number(),
+  handlerFee: feeRule, // dispenses the sealed bag
+  returnerFee: feeRule, // takes in the used bag (different city/partner)
+  deliveryFee: feeRule, // driver delivers to customer
+  pickupFee: feeRule, // driver collects the return
+  storageFeePerDay: feeRule, // partner holding inventory
+  servicerFee: feeRule, // per completed service job
+  brandShareBps: v.number(), // sponsored-item revenue share
+});
+
+// Provider taxonomy (partner / driver / servicer signup — E10). One record per
+// provider; capabilities gate which fees they can earn.
+const providerProfile = v.object({
+  // "host" = a short-stay / renting-spot host whose place doubles as a rescue
+  // point — can rent a kit to a walk-in traveller who has lost their phone (F).
+  type: v.union(v.literal("spot"), v.literal("agent"), v.literal("driver"), v.literal("servicer"), v.literal("host")),
+  capabilities: v.array(
+    v.union(
+      v.literal("handover"),
+      v.literal("intake"),
+      v.literal("delivery"),
+      v.literal("pickup"),
+      v.literal("storage"),
+    ),
+  ),
+  serviceTypes: v.optional(
+    v.array(v.union(v.literal("laundry"), v.literal("repair"), v.literal("replace"), v.literal("recycle"))),
+  ),
+  vehicle: v.optional(v.string()),
+  payoutAccountId: v.optional(v.string()),
+  ratingAvg: v.number(),
+  ratingCount: v.number(),
+  status: v.union(v.literal("active"), v.literal("pending"), v.literal("paused")),
+});
+
+// Exactly one is active per tenant (mutual exclusion). Lemon Squeezy = MoR.
+const paymentProvider = v.union(
+  v.literal("lemonsqueezy"),
+  v.literal("stripe"),
+  v.literal("paypal"),
+);
+
+const appSurface = v.union(
+  v.literal("customer"),
+  v.literal("partner"),
+  v.literal("admin"),
+  v.literal("servicer"),
+  v.literal("driver"),
+);
+
+export default defineSchema({
+  // -------------------------------------------------------------------------
+  // Tenancy, identity & addresses
+  // -------------------------------------------------------------------------
+
+  /** A brand / white-label instance. Standalone = Travel Rescue; whitelabel = re-skinned per partner. */
+  tenants: defineTable({
+    name: v.string(),
+    slug: v.string(),
+    brandMode: v.union(v.literal("standalone"), v.literal("whitelabel")),
+    // Complete white-label theming — colour tokens, type, button shape, and brand
+    // assets (logo/icon/splash/favicon). Consumed by all three apps so a client
+    // can fork + rebrand fast without touching code.
+    theme: v.optional(
+      v.object({
+        tokens: v.optional(v.record(v.string(), v.string())),
+        typography: v.optional(
+          v.object({
+            fontFamily: v.optional(v.string()),
+            headingFontFamily: v.optional(v.string()),
+          }),
+        ),
+        buttonStyle: v.optional(
+          v.union(v.literal("pill"), v.literal("rounded"), v.literal("square")),
+        ),
+        logos: v.optional(
+          v.object({
+            wordmarkUrl: v.optional(v.string()),
+            iconUrl: v.optional(v.string()),
+            splashLogoUrl: v.optional(v.string()),
+            faviconUrl: v.optional(v.string()),
+            wordmarkStorageId: v.optional(v.id("_storage")),
+            iconStorageId: v.optional(v.id("_storage")),
+            splashLogoStorageId: v.optional(v.id("_storage")),
+          }),
+        ),
+      }),
+    ),
+    defaultLocale: v.string(),
+    supportedLocales: v.array(v.string()),
+    defaultCurrency: v.string(),
+    featureFlags: v.record(v.string(), v.boolean()),
+    fulfillmentModes: v.array(fulfillmentMode),
+    // Free-form, forward-compatible description of catalogue semantics per vertical.
+    verticalConfig: v.optional(v.record(v.string(), v.any())),
+    // Exactly one active payment processor (mutual exclusion); LS = Merchant of Record.
+    // See lib/payments.ts — validated by assertSinglePaymentProvider.
+    paymentConfig: v.object({
+      activeProvider: paymentProvider,
+      merchantOfRecord: v.boolean(),
+      subscriptionsEnabled: v.boolean(),
+      discountCodesEnabled: v.boolean(),
+      referralsEnabled: v.boolean(),
+      fraudPreventionEnabled: v.boolean(),
+    }),
+    // ISO country codes this tenant operates in (Admin toggles on/off by demand).
+    enabledCountries: v.array(v.string()),
+    // Multi-party payout schedule (E11). Optional for back-compat; engine defaults apply.
+    feeConfig: v.optional(feeConfig),
+    status: v.union(v.literal("active"), v.literal("paused")),
+  }).index("by_slug", ["slug"]),
+
+  /** End customers and staff. Roles drive capabilities; one record can hold several. */
+  users: defineTable({
+    tenantId: v.id("tenants"),
+    roles: v.array(userRole),
+    // Tenant-defined custom role keys (resolved against the `roles` table) — E4.
+    customRoleKeys: v.optional(v.array(v.string())),
+    // Provider details when this user is a spot/agent/driver/servicer (E10).
+    providerProfile: v.optional(providerProfile),
+    name: v.optional(v.string()),
+    email: v.optional(v.string()),
+    emailVerified: v.boolean(),
+    phone: v.optional(v.string()),
+    phoneVerified: v.boolean(),
+    authProviders: v.array(v.string()),
+    avatarStorageId: v.optional(v.id("_storage")),
+    locale: v.string(),
+    marketingOptIn: v.boolean(),
+    referralCode: v.string(),
+    referredBy: v.optional(v.id("users")),
+    walletCreditMinor: v.number(),
+    pushTokens: v.array(v.string()),
+    defaultPaymentMethodId: v.optional(v.string()),
+    stripeCustomerId: v.optional(v.string()),
+    isDemo: v.optional(v.boolean()),
+    createdAt: v.number(),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_email", ["email"])
+    .index("by_tenant_email", ["tenantId", "email"])
+    .index("by_referralCode", ["referralCode"]),
+
+  /** Saved addresses (Google Places backed). */
+  addresses: defineTable({
+    userId: v.id("users"),
+    label: v.string(),
+    formatted: v.string(),
+    placeId: v.optional(v.string()),
+    geo,
+    components: v.optional(v.record(v.string(), v.string())),
+    isDefault: v.boolean(),
+  }).index("by_user", ["userId"]),
+
+  // -------------------------------------------------------------------------
+  // Supply: regions & spots
+  // -------------------------------------------------------------------------
+
+  /** Operational cities/zones (Lisbon, London…). Admin-creatable on demand. */
+  serviceRegions: defineTable({
+    tenantId: v.id("tenants"),
+    name: v.string(),
+    cityName: v.optional(v.string()),
+    country: v.string(), // ISO 3166-1 alpha-2
+    currency: v.string(),
+    centerGeo: geo,
+    bounds: v.object({ ne: geo, sw: geo }),
+    // Optional polygonal geofence (ordered ring of points) for precise coverage.
+    geofence: v.optional(v.array(geo)),
+    locales: v.array(v.string()),
+    active: v.boolean(),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_tenant_active", ["tenantId", "active"]),
+
+  /** Dispensing/return points (café/shop/hotel/locker/operated) — the marketplace supply. */
+  spots: defineTable({
+    tenantId: v.id("tenants"),
+    serviceRegionId: v.id("serviceRegions"),
+    ownerUserId: v.optional(v.id("users")),
+    name: v.string(),
+    type: v.union(
+      v.literal("cafe"),
+      v.literal("shop"),
+      v.literal("hotel"),
+      v.literal("locker"),
+      v.literal("operated"),
+      v.literal("host"), // a renting-spot host's place (short-stay host partner) — F
+    ),
+    description: v.optional(v.string()),
+    photos: v.array(v.id("_storage")),
+    photoUrls: v.optional(v.array(v.string())), // seed/demo placeholder imagery
+    geo,
+    geohash: v.string(),
+    placeId: v.optional(v.string()),
+    addressFormatted: v.string(),
+    hours: weeklyHours,
+    status: v.union(v.literal("active"), v.literal("paused"), v.literal("pending")),
+    onlineBookingRequired: v.boolean(),
+    // Kits physically on hand, by tier.
+    capacity: v.array(v.object({ tierId: v.id("tiers"), available: v.number() })),
+    ratingAvg: v.number(),
+    ratingCount: v.number(),
+    badges: v.array(
+      v.union(v.literal("travellers_choice"), v.literal("new"), v.literal("eco")),
+    ),
+    discountPct: v.optional(v.number()),
+    priceFromMinor: v.number(),
+    walkMinutesCache: v.optional(v.number()),
+    stripeAccountId: v.optional(v.string()),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_tenant_status", ["tenantId", "status"])
+    .index("by_region", ["serviceRegionId"])
+    .index("by_region_status", ["serviceRegionId", "status"])
+    .index("by_geohash", ["geohash"])
+    .index("by_owner", ["ownerUserId"]),
+
+  // -------------------------------------------------------------------------
+  // Catalogue: tiers, items, brands
+  // -------------------------------------------------------------------------
+
+  /** Rescue bundle tiers (1–4). Configurable per tenant. */
+  tiers: defineTable({
+    tenantId: v.id("tenants"),
+    level: v.number(), // 1..4
+    name: v.string(), // Essentials / Comfort / Premium / Luxury
+    summary: v.string(),
+    heroPhotoUrl: v.optional(v.string()),
+    heroPhotoStorageId: v.optional(v.id("_storage")),
+    dailyPriceMinor: v.number(),
+    depositMinor: v.number(),
+    includedCategories: v.array(v.string()),
+    brandPositioning: v.union(
+      v.literal("basic"),
+      v.literal("mid"),
+      v.literal("premium"),
+      v.literal("luxury"),
+    ),
+    active: v.boolean(),
+    sortOrder: v.number(),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_tenant_level", ["tenantId", "level"])
+    .index("by_tenant_active", ["tenantId", "active"]),
+
+  /** Catalogue of items that compose tiers (clothes, shoes, hygiene, bag…). */
+  kitItems: defineTable({
+    tenantId: v.id("tenants"),
+    category: v.union(
+      v.literal("bag"),
+      v.literal("clothing"),
+      v.literal("footwear"),
+      v.literal("hygiene"),
+      v.literal("accessory"),
+      v.literal("consumable"),
+    ),
+    name: v.string(),
+    description: v.optional(v.string()),
+    photoUrl: v.optional(v.string()),
+    photoStorageId: v.optional(v.id("_storage")),
+    brandId: v.optional(v.id("brands")),
+    isSponsored: v.boolean(),
+    isConsumable: v.boolean(),
+    variations: v.array(v.object({ type: v.string(), options: v.array(v.string()) })),
+    replacementCostMinor: v.number(),
+    active: v.boolean(),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_tenant_category", ["tenantId", "category"])
+    .index("by_brand", ["brandId"]),
+
+  /** Join: which items (and default variations) make up a tier. */
+  tierItems: defineTable({
+    tierId: v.id("tiers"),
+    kitItemId: v.id("kitItems"),
+    quantity: v.number(),
+    requiredVariationTypes: v.array(v.string()),
+  })
+    .index("by_tier", ["tierId"])
+    .index("by_kitItem", ["kitItemId"]),
+
+  /** Partner brands supplying/sponsoring items (Merchant persona). */
+  brands: defineTable({
+    tenantId: v.id("tenants"),
+    name: v.string(),
+    logoUrl: v.optional(v.string()),
+    logoStorageId: v.optional(v.id("_storage")),
+    ownerUserId: v.optional(v.id("users")),
+    partnershipType: v.union(
+      v.literal("paid_placement"),
+      v.literal("free_supply_for_marketing"),
+      v.literal("consignment"),
+    ),
+    tierLevelsAllowed: v.array(v.number()),
+    contractTermsRef: v.optional(v.string()),
+    payoutAccountId: v.optional(v.string()),
+    status: v.union(v.literal("active"), v.literal("pending"), v.literal("paused")),
+    analyticsOptIn: v.boolean(),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_tenant_status", ["tenantId", "status"])
+    .index("by_owner", ["ownerUserId"]),
+
+  /** Individual trackable kit-bag inventory units (handover/return lifecycle). */
+  physicalKits: defineTable({
+    tenantId: v.id("tenants"),
+    tierId: v.id("tiers"),
+    spotId: v.optional(v.id("spots")),
+    qrCode: v.string(),
+    state: v.union(
+      v.literal("available"),
+      v.literal("reserved"),
+      v.literal("out"),
+      v.literal("returned_dirty"),
+      v.literal("servicing"),
+      v.literal("retired"),
+    ),
+    conditionNotes: v.optional(v.string()),
+    lastServicedAt: v.optional(v.number()),
+    assignedReservationId: v.optional(v.id("reservations")),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_spot", ["spotId"])
+    .index("by_tier", ["tierId"])
+    .index("by_state", ["state"])
+    .index("by_qr", ["qrCode"])
+    .index("by_reservation", ["assignedReservationId"]),
+
+  // -------------------------------------------------------------------------
+  // Core order object & money
+  // -------------------------------------------------------------------------
+
+  /** The core order object. */
+  reservations: defineTable({
+    tenantId: v.id("tenants"),
+    userId: v.id("users"),
+    tierId: v.id("tiers"),
+    serviceRegionId: v.id("serviceRegions"),
+    fulfillmentMode,
+    spotId: v.optional(v.id("spots")),
+    deliveryAddressId: v.optional(v.id("addresses")),
+    startAt: v.number(),
+    endAt: v.number(),
+    deliveryTime: v.optional(v.string()),
+    returnTime: v.optional(v.string()),
+    variationSelections: v.array(
+      v.object({
+        kitItemId: v.id("kitItems"),
+        selections: v.record(v.string(), v.string()),
+      }),
+    ),
+    notes: v.optional(v.string()),
+    quantity: v.number(),
+
+    // Pricing (all integer minor units, single currency per reservation).
+    rentalMinor: v.number(),
+    depositMinor: v.number(),
+    waiverMinor: v.number(),
+    discountMinor: v.number(),
+    creditAppliedMinor: v.number(),
+    totalMinor: v.number(),
+    currency: v.string(),
+
+    status: reservationStatusValidator,
+    physicalKitId: v.optional(v.id("physicalKits")),
+    qrCode: v.optional(v.string()),
+    paymentIntentId: v.optional(v.string()),
+    depositHoldId: v.optional(v.string()),
+    agentId: v.optional(v.id("users")),
+    // Multi-party fulfilment (E10): the handler (dispenses the sealed bag) is
+    // typically NOT the returner (takes the used bag back, often another city).
+    returnRegionId: v.optional(v.id("serviceRegions")),
+    handlerUserId: v.optional(v.id("users")),
+    handlerSpotId: v.optional(v.id("spots")),
+    returnerUserId: v.optional(v.id("users")),
+    returnSpotId: v.optional(v.id("spots")),
+    deliveryDriverId: v.optional(v.id("users")),
+    returnDriverId: v.optional(v.id("users")),
+    serviceJobId: v.optional(v.id("serviceJobs")),
+    timeline: v.array(
+      v.object({
+        status: reservationStatusValidator,
+        at: v.number(),
+        note: v.optional(v.string()),
+        byUserId: v.optional(v.id("users")),
+      }),
+    ),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_spot", ["spotId"])
+    .index("by_agent", ["agentId"])
+    .index("by_status", ["status"])
+    .index("by_tenant_status", ["tenantId", "status"])
+    .index("by_tenant_region", ["tenantId", "serviceRegionId"])
+    .index("by_qr", ["qrCode"]),
+
+  /** Ledger of charges/refunds/holds/payouts. */
+  payments: defineTable({
+    reservationId: v.id("reservations"),
+    type: v.union(
+      v.literal("rental"),
+      v.literal("deposit_hold"),
+      v.literal("deposit_capture"),
+      v.literal("deposit_release"),
+      v.literal("waiver"),
+      v.literal("refund"),
+      v.literal("payout"),
+      v.literal("credit"),
+    ),
+    provider: v.union(
+      v.literal("lemonsqueezy"),
+      v.literal("stripe"),
+      v.literal("paypal"),
+      v.literal("wallet"),
+      v.literal("cash"), // host-collected walk-in payment (F) — platform still nets commission
+    ),
+    amountMinor: v.number(),
+    currency: v.string(),
+    providerRef: v.optional(v.string()),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("succeeded"),
+      v.literal("failed"),
+      v.literal("released"),
+      v.literal("captured"),
+    ),
+    createdAt: v.number(),
+  })
+    .index("by_reservation", ["reservationId"])
+    .index("by_provider_ref", ["providerRef"])
+    .index("by_type", ["type"]),
+
+  /** Provider payouts ledger — who earns what per reservation (E11). */
+  payouts: defineTable({
+    tenantId: v.id("tenants"),
+    reservationId: v.id("reservations"),
+    payeeUserId: v.optional(v.id("users")),
+    payeeRole: v.string(), // handler | returner | delivery | pickup | storage | servicer | brand
+    amountMinor: v.number(),
+    currency: v.string(),
+    status: v.union(v.literal("pending"), v.literal("paid"), v.literal("failed")),
+    createdAt: v.number(),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_reservation", ["reservationId"])
+    .index("by_payee", ["payeeUserId"]),
+
+  // -------------------------------------------------------------------------
+  // Social: reviews & favourites
+  // -------------------------------------------------------------------------
+
+  reviews: defineTable({
+    tenantId: v.id("tenants"),
+    reservationId: v.optional(v.id("reservations")),
+    userId: v.id("users"),
+    subjectType: v.union(
+      v.literal("spot"),
+      v.literal("agent"),
+      v.literal("experience"),
+      v.literal("driver"), // deliverers rated separately from spots/agents (E12)
+      v.literal("servicer"),
+    ),
+    subjectId: v.string(),
+    stars: v.number(), // 1..5
+    text: v.optional(v.string()),
+    photos: v.array(v.id("_storage")),
+    agentResponse: v.optional(v.string()),
+    // Set by moderation (RBAC reviews:moderate); hidden reviews are excluded from
+    // customer-facing reads but kept for audit.
+    hidden: v.optional(v.boolean()),
+    createdAt: v.number(),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_subject", ["subjectType", "subjectId"])
+    .index("by_reservation", ["reservationId"])
+    .index("by_user", ["userId"]),
+
+  favorites: defineTable({
+    userId: v.id("users"),
+    subjectType: v.union(
+      v.literal("spot"),
+      v.literal("brand"),
+      v.literal("agent"),
+    ),
+    subjectId: v.string(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_subject", ["userId", "subjectType", "subjectId"]),
+
+  // -------------------------------------------------------------------------
+  // Real-time: chat, tracking, notifications
+  // -------------------------------------------------------------------------
+
+  chatThreads: defineTable({
+    tenantId: v.id("tenants"),
+    reservationId: v.optional(v.id("reservations")),
+    participantUserIds: v.array(v.id("users")),
+    lastMessageAt: v.number(),
+    status: v.union(v.literal("open"), v.literal("closed")),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_reservation", ["reservationId"]),
+
+  chatMessages: defineTable({
+    threadId: v.id("chatThreads"),
+    senderUserId: v.id("users"),
+    body: v.string(),
+    attachments: v.array(v.id("_storage")),
+    readBy: v.array(v.id("users")),
+    createdAt: v.number(),
+  })
+    .index("by_thread", ["threadId"])
+    .index("by_thread_created", ["threadId", "createdAt"]),
+
+  /** Live tracking for delivery mode (high-frequency; subscribe per active reservation). */
+  agentLocations: defineTable({
+    agentId: v.id("users"),
+    reservationId: v.id("reservations"),
+    geo,
+    heading: v.optional(v.number()),
+    updatedAt: v.number(),
+  })
+    .index("by_reservation", ["reservationId"])
+    .index("by_agent", ["agentId"]),
+
+  notifications: defineTable({
+    userId: v.id("users"),
+    type: v.string(),
+    title: v.string(),
+    body: v.string(),
+    data: v.optional(v.record(v.string(), v.any())),
+    channels: v.array(
+      v.union(v.literal("push"), v.literal("email"), v.literal("inapp")),
+    ),
+    readAt: v.optional(v.number()),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_created", ["userId", "createdAt"]),
+
+  // -------------------------------------------------------------------------
+  // Servicing & audit
+  // -------------------------------------------------------------------------
+
+  servicePartners: defineTable({
+    tenantId: v.id("tenants"),
+    name: v.string(),
+    services: v.array(
+      v.union(v.literal("laundry"), v.literal("repair"), v.literal("replace")),
+    ),
+    serviceRegionIds: v.array(v.id("serviceRegions")),
+    payoutAccountId: v.optional(v.string()),
+    status: v.union(v.literal("active"), v.literal("paused")),
+  }).index("by_tenant", ["tenantId"]),
+
+  serviceJobs: defineTable({
+    physicalKitId: v.id("physicalKits"),
+    servicePartnerId: v.optional(v.id("servicePartners")),
+    servicerUserId: v.optional(v.id("users")), // servicer provider (E10)
+    reservationId: v.optional(v.id("reservations")), // origin order (for fee basis)
+    type: v.union(
+      v.literal("laundry"),
+      v.literal("repair"),
+      v.literal("replace"),
+      v.literal("recycle"),
+    ),
+    status: v.union(
+      v.literal("requested"),
+      v.literal("in_progress"),
+      v.literal("completed"),
+    ),
+    // Quality gate (E10): does the returned kit pass inspection, and what happens to it.
+    qualityPassed: v.optional(v.boolean()),
+    outcome: v.optional(
+      v.union(
+        v.literal("laundered_returned"), // cleaned → back into circulation
+        v.literal("recycled"),
+        v.literal("disposed"),
+        v.literal("returned_to_brand"),
+      ),
+    ),
+    inspectionNotes: v.optional(v.string()),
+    costMinor: v.number(),
+    createdAt: v.number(),
+    completedAt: v.optional(v.number()),
+  })
+    .index("by_kit", ["physicalKitId"])
+    .index("by_partner", ["servicePartnerId"])
+    .index("by_servicer", ["servicerUserId"])
+    .index("by_status", ["status"]),
+
+  /** Admin actions, money events, status overrides. */
+  auditLogs: defineTable({
+    tenantId: v.id("tenants"),
+    actorUserId: v.optional(v.id("users")),
+    action: v.string(),
+    entityType: v.string(),
+    entityId: v.string(),
+    metadata: v.optional(v.record(v.string(), v.any())),
+    createdAt: v.number(),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_actor", ["actorUserId"])
+    .index("by_entity", ["entityType", "entityId"]),
+
+  // -------------------------------------------------------------------------
+  // White-label config: integrations (API keys), countries, RBAC, content
+  // -------------------------------------------------------------------------
+
+  /**
+   * Tenant-scoped third-party credentials/config — the Admin "Integrations" tab
+   * backing store, so B2B clients fill in their own keys without touching code.
+   * Covers payments (lemonsqueezy/stripe/paypal), maps, email, push, AI agents…
+   * Secrets are stored encrypted (`secretCiphertext`) and only read server-side.
+   */
+  integrations: defineTable({
+    tenantId: v.id("tenants"),
+    service: v.string(),
+    label: v.string(),
+    enabled: v.boolean(),
+    mode: v.union(v.literal("test"), v.literal("live")),
+    publicKey: v.optional(v.string()),
+    secretCiphertext: v.optional(v.string()),
+    config: v.optional(v.record(v.string(), v.string())),
+    updatedByUserId: v.optional(v.id("users")),
+    updatedAt: v.number(),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_tenant_service", ["tenantId", "service"]),
+
+  /** Countries available to a tenant; Admin toggles `enabled` on demand. */
+  countries: defineTable({
+    tenantId: v.id("tenants"),
+    code: v.string(), // ISO 3166-1 alpha-2
+    name: v.string(),
+    currency: v.string(),
+    defaultLocale: v.string(),
+    enabled: v.boolean(),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_tenant_code", ["tenantId", "code"]),
+
+  /** Custom RBAC roles (system roles live in lib/rbac.ts; these extend them per tenant). */
+  roles: defineTable({
+    tenantId: v.id("tenants"),
+    key: v.string(),
+    name: v.string(),
+    description: v.optional(v.string()),
+    permissions: v.array(v.string()),
+    isSystem: v.boolean(),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_tenant_key", ["tenantId", "key"]),
+
+  /**
+   * Guided tours (driver.js-style). Content-driven so Admin can author/edit
+   * tours per app, and users can replay them any number of times from a
+   * dedicated "Guided tours" page.
+   */
+  tours: defineTable({
+    tenantId: v.id("tenants"),
+    app: appSurface,
+    key: v.string(),
+    title: v.string(),
+    description: v.optional(v.string()),
+    repeatable: v.boolean(),
+    active: v.boolean(),
+    sortOrder: v.number(),
+    steps: v.array(
+      v.object({
+        target: v.string(),
+        title: v.string(),
+        body: v.string(),
+        placement: v.optional(v.string()),
+        order: v.number(),
+        route: v.optional(v.string()),
+      }),
+    ),
+  })
+    .index("by_tenant_app", ["tenantId", "app"])
+    .index("by_tenant_key", ["tenantId", "key"]),
+
+  /** Onboarding carousel slides, per app — content-driven + brandable. */
+  onboardingSlides: defineTable({
+    tenantId: v.id("tenants"),
+    app: appSurface,
+    order: v.number(),
+    title: v.string(),
+    body: v.string(),
+    imageUrl: v.optional(v.string()),
+    imageStorageId: v.optional(v.id("_storage")),
+    ctaLabel: v.optional(v.string()),
+    active: v.boolean(),
+  }).index("by_tenant_app", ["tenantId", "app"]),
+
+  // -------------------------------------------------------------------------
+  // Monetisation: subscriptions, discount codes, referrals
+  // -------------------------------------------------------------------------
+
+  subscriptions: defineTable({
+    tenantId: v.id("tenants"),
+    userId: v.id("users"),
+    provider: paymentProvider,
+    providerSubscriptionId: v.optional(v.string()),
+    plan: v.string(),
+    status: v.union(
+      v.literal("active"),
+      v.literal("trialing"),
+      v.literal("past_due"),
+      v.literal("cancelled"),
+    ),
+    currentPeriodEnd: v.optional(v.number()),
+    createdAt: v.number(),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_user", ["userId"]),
+
+  discountCodes: defineTable({
+    tenantId: v.id("tenants"),
+    code: v.string(),
+    kind: v.union(v.literal("percent"), v.literal("fixed")),
+    value: v.number(), // percent (0–100) or minor units
+    currency: v.optional(v.string()),
+    provider: v.optional(paymentProvider),
+    maxRedemptions: v.optional(v.number()),
+    redeemedCount: v.number(),
+    expiresAt: v.optional(v.number()),
+    active: v.boolean(),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_tenant_code", ["tenantId", "code"]),
+
+  referrals: defineTable({
+    tenantId: v.id("tenants"),
+    referrerUserId: v.id("users"),
+    refereeUserId: v.optional(v.id("users")),
+    code: v.string(),
+    rewardMinor: v.number(),
+    currency: v.string(),
+    status: v.union(v.literal("pending"), v.literal("credited"), v.literal("expired")),
+    provider: v.optional(paymentProvider),
+    createdAt: v.number(),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_referrer", ["referrerUserId"])
+    .index("by_code", ["code"]),
+
+  // -------------------------------------------------------------------------
+  // Ops
+  // -------------------------------------------------------------------------
+
+  /**
+   * Auth sessions (Phase 0/2 groundfloor). A sign-in (email passwordless, one-tap
+   * demo, or OAuth once keys exist) issues a bearer `token` mapped to a user; the
+   * apps store it and resolve the current user via `auth.currentUser`. This is the
+   * upgrade path from demo-mode actors to full Convex Auth — same client UX.
+   */
+  sessions: defineTable({
+    tenantId: v.id("tenants"),
+    userId: v.id("users"),
+    token: v.string(),
+    method: v.string(), // "email" | "demo" | "google" | "apple" | "facebook"
+    createdAt: v.number(),
+    expiresAt: v.number(),
+  })
+    .index("by_token", ["token"])
+    .index("by_user", ["userId"]),
+
+  /** Liveness probe + a target for the smoke test. */
+  healthcheck: defineTable({
+    ok: v.boolean(),
+    at: v.number(),
+  }),
+});

@@ -1,0 +1,102 @@
+# CLAUDE.md — Travel Rescue (customer / canonical repo)
+
+Guidance for working in this repo. Keep it tight; this captures only what isn't
+obvious from the code.
+
+## What this is
+
+Travel Rescue is the **inverse of luggage-storage platforms**: on-demand rental of pre-packed emergency
+"rescue kit" bags for travellers who lose access to their belongings. This is
+the **canonical repo** of a three-repo system — it **owns and deploys the Convex
+backend** and **publishes the shared contract** (`@rebound/api`) that the
+satellite repos consume.
+
+- `plinkdev1/travel-rescue-customer` — **this repo**: Expo customer app + Convex backend + publishable packages.
+- `plinkdev1/travel-rescue-partner` — Expo agent/spot app (satellite).
+- `plinkdev1/travel-rescue-admin` — Next.js admin + merchant web (satellite).
+
+Full product context is in `CONTEXT.md`; the plan is in `ROADMAP.md`; the source
+of truth for spec + design parity is `demodocs/` (PRD + luggage-storage platforms reference screens).
+
+## Stack
+
+- **Backend/DB:** Convex (schema, queries/mutations/actions, real-time subs, scheduling, file storage, Convex Auth).
+- **Mobile:** React Native + Expo + Expo Router (web export for the shareable demo).
+- **Web (admin repo):** Next.js App Router + Tailwind + shadcn/ui.
+- **Payments:** **Lemon Squeezy = principal + Merchant of Record**; Stripe & PayPal optional. Test mode for the PoC.
+- **Maps:** Google Maps + Places (+ Waze deep-link option). **Notifications:** Expo Push + Resend + in-app centre.
+- **i18n:** i18next, EN canonical. **Local UI state:** Zustand (Convex is server-state source of truth).
+- Monorepo tooling **inside this repo only**: pnpm + Turborepo. The three GitHub repos stay separate.
+
+## Layout
+
+```
+apps/customer/        Expo app (built Phase 1+)
+packages/backend/     Convex project (schema, functions, auth) — canonical, deploys from here
+packages/api/         @rebound/api — generated Convex API + typed client (published, Phase 4)
+packages/ui/          @rebound/ui — design tokens + cross-platform primitives
+packages/i18n/        @rebound/i18n — EN-canonical locale catalogues
+packages/config/      shared tsconfig / eslint / theme presets
+demodocs/             PRD + luggage-storage platforms reference screenshots (source of truth)
+```
+
+## Run / test / build
+
+```bash
+pnpm install
+pnpm --filter @rebound/backend test       # vitest + convex-test (in-memory, no network)
+pnpm --filter @rebound/backend typecheck   # tsc --noEmit
+pnpm --filter @rebound/backend dev         # convex dev  (REQUIRES Convex egress — see below)
+pnpm --filter @rebound/backend seed        # convex run seed:run  (requires a running deployment)
+```
+
+### Convex egress (important)
+
+The cloud environment's network policy must allow `*.convex.dev` + `*.convex.cloud`
+(Network access → **Custom**, keep defaults; or **Full**). A policy change applies
+on the **next session reload**, not the running container. Later phases also need
+`api.stripe.com`, `js.stripe.com`, `api.lemonsqueezy.com`, `api.resend.com`, `*.expo.dev`.
+
+Egress is now **open**: bring up the live backend with
+`CONVEX_AGENT_MODE=anonymous npx convex dev` (persistent — also watches files and
+regenerates `convex/_generated`). The local deployment serves at `http://127.0.0.1:3210`;
+point the apps at it via `EXPO_PUBLIC_CONVEX_URL` / `NEXT_PUBLIC_CONVEX_URL`.
+- `convex/_generated/*` is now **real codegen owned by `convex dev`** (the old hand-authored
+  shim is retired). **Do not edit `_generated/` by hand**; just add function modules and let
+  the watcher update the API. If you must work without egress, `convex-test` still runs the
+  whole suite in-memory from `schema.ts` + the modules.
+- Verification is real via `convex-test`; always keep `test` + `typecheck` green.
+
+## Conventions
+
+- **Money:** integer **minor units** in `*Minor` fields + explicit `currency`. Never floats. Use `convex/lib/money.ts`.
+- **Geo:** `{ lat, lng }` + `geohash`; regions may carry a polygonal `geofence`. Use `convex/lib/geo.ts`.
+- **Time:** epoch ms (`number`).
+- **Convex:** index every `withIndex` lookup; validate args with `v`; check permissions server-side.
+- **Reservation status:** `convex/lib/reservationStateMachine.ts` is the *single source of truth* for transitions. Every status change must `assertTransition` + append a `timeline` entry.
+- **Pricing:** all quotes go through `convex/lib/pricing.ts` (pure, tested).
+- **Payments:** `convex/lib/payments.ts` — **exactly one active provider per tenant** (`assertSinglePaymentProvider`); Lemon Squeezy is MoR. Provider selection is a radio in Admin, never additive. Adapters sit behind one interface.
+- **RBAC:** `convex/lib/rbac.ts` — system roles + `can`/`requirePermission`. Guard every privileged mutation server-side; tenants may add custom roles (`roles` table).
+- **Integrations / keys:** all third-party keys live in the `integrations` table (Admin tab), encrypted, read server-side only. **Never hard-code keys**; document placeholders in `.env.example`.
+- **White-label:** `tenants.theme` (colours/type/buttonStyle/logos) overrides `@rebound/ui` token defaults at runtime — apps read theme from the backend, never hard-code brand.
+- **Maps/Waze:** user setting → directions deep-link target.
+- **Brands in the public PoC:** fictional stand-ins only (e.g. Núa Basics, Vesta, Lumen Care). No luggage-storage platforms logo/photography/trademarked copy — mirror feel only.
+
+## Git workflow (current: yolo while building)
+
+- Develop on the assigned feature branch (currently `claude/funny-pascal-w7i21n`); push there, **and** fast-forward `main` and push it too (the reviewer authorised direct-to-main during the build).
+- Small, descriptive checkpoint commits; **every push bumps the version** (semver) and produces a delivered ZIP (`scripts/make-release.sh`).
+- Commit message footer: the session link.
+
+## Release & presentation (E9)
+
+- Version lives in root `package.json`; keep `CHANGELOG.md` current; tag `vX.Y.Z`.
+- `pnpm release` → `releases/rebound-customer-vX.Y.Z.zip` (delivered to reviewer, git-ignored).
+- Capture UI screenshots once UI exists; keep the showcase README current and cohesive across all three repos.
+
+## Must not change without explicit approval
+
+- The domain schema's money/status semantics and the **reservation state machine transitions**.
+- The **multi-repo + customer-owns-Convex** topology and the `@rebound/api` contract boundary.
+- The **single-active-payment-provider** rule (no dual providers → no duplicate payouts).
+- No-luggage-storage platforms-IP rule; keys-in-`integrations`-not-code / test-keys-only rule.
