@@ -10,6 +10,7 @@ import { useTheme, useBrand } from "../lib/theme";
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 const NAV: { key: string; route: Href; icon: IconName }[] = [
   { key: "queue", route: "/queue", icon: "list" },
+  { key: "qc", route: "/qc", icon: "shield-checkmark-outline" },
   { key: "earnings", route: "/earnings", icon: "wallet-outline" },
   { key: "settings", route: "/settings", icon: "person-outline" },
 ];

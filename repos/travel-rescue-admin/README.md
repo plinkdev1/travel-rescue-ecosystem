@@ -97,3 +97,21 @@ behind every action are already real.
 ## License
 
 Proprietary — © 2026. No third-party trademarks or third-party brand IP are used.
+
+## 🎥 Walkthrough
+
+A screen recording of the main flows is committed at
+[`docs/videos/admin-walkthrough.webm`](docs/videos/admin-walkthrough.webm) (2.8M). GitHub shows a **View raw**
+download for `.webm` files — click through to download and play. _(Optional: host it on YouTube/Loom and paste the
+link in the table below for an inline player.)_
+
+| Demo | What it shows | Hosted |
+|---|---|---|
+| **Admin & Merchant console** | Sign in → **Nodes & trust** → **Catalogue & pricing** → **Custody audit** → **Protection claims** → **Deployment & features** (shape A/B/C + flags) | _(add link)_ |
+
+## 📄 Ownership & license
+
+Proprietary software. Intellectual property is **retained by [Developer]**; **[Client]** holds a
+**perpetual license** to run, modify, and deploy it (see [`LICENSE`](LICENSE)). Your deployment, data,
+keys, and branding are yours. The builder's involvement ends at handover; ongoing support is a separate,
+optional contract. Full statement: [`docs/OWNERSHIP.md`](docs/OWNERSHIP.md).

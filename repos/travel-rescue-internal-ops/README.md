@@ -122,3 +122,21 @@ The console operationalises these; the long-form references live under [`docs/`]
 ## License
 
 Proprietary &amp; confidential — © 2026. Internal use only. No third-party trademarks; sample tenants are fictional.
+
+## 🎥 Walkthrough
+
+A screen recording of the main flows is committed at
+[`docs/videos/internalops-walkthrough.webm`](docs/videos/internalops-walkthrough.webm) (560K). GitHub shows a **View raw**
+download for `.webm` files — click through to download and play. _(Optional: host it on YouTube/Loom and paste the
+link in the table below for an inline player.)_
+
+| Demo | What it shows | Hosted |
+|---|---|---|
+| **Internal ops console** | Internal ops — insights / health / settlements / release / incident tools | _(add link)_ |
+
+## 📄 Ownership & license
+
+Proprietary software. Intellectual property is **retained by [Developer]**; **[Client]** holds a
+**perpetual license** to run, modify, and deploy it (see [`LICENSE`](LICENSE)). Your deployment, data,
+keys, and branding are yours. The builder's involvement ends at handover; ongoing support is a separate,
+optional contract. Full statement: [`docs/OWNERSHIP.md`](docs/OWNERSHIP.md).

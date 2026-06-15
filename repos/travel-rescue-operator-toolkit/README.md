@@ -64,3 +64,21 @@ npm run build    # static SPA → dist/  (deploy anywhere: Netlify, Vercel, S3, 
 ## License
 
 Proprietary — © 2026. No third-party trademarks; sample data is fictional.
+
+## 🎥 Walkthrough
+
+A screen recording of the main flows is committed at
+[`docs/videos/toolkit-walkthrough.webm`](docs/videos/toolkit-walkthrough.webm) (1.1M). GitHub shows a **View raw**
+download for `.webm` files — click through to download and play. _(Optional: host it on YouTube/Loom and paste the
+link in the table below for an inline player.)_
+
+| Demo | What it shows | Hosted |
+|---|---|---|
+| **Operator toolkit** | Operator tools — revenue / data / handbook / theme studio | _(add link)_ |
+
+## 📄 Ownership & license
+
+Proprietary software. Intellectual property is **retained by [Developer]**; **[Client]** holds a
+**perpetual license** to run, modify, and deploy it (see [`LICENSE`](LICENSE)). Your deployment, data,
+keys, and branding are yours. The builder's involvement ends at handover; ongoing support is a separate,
+optional contract. Full statement: [`docs/OWNERSHIP.md`](docs/OWNERSHIP.md).

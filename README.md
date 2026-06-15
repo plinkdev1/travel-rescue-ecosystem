@@ -263,3 +263,10 @@ the engine family above; that's the core of what we do.
 ## License
 
 Proprietary — © 2026. No third-party trademarks are used; all sample brands are fictional stand-ins.
+
+## 📄 Ownership & license
+
+Proprietary software. Intellectual property is **retained by [Developer]**; **[Client]** holds a
+**perpetual license** to run, modify, and deploy it (see [`LICENSE`](LICENSE)). Your deployment, data,
+keys, and branding are yours. The builder's involvement ends at handover; ongoing support is a separate,
+optional contract. Full statement: [`docs/OWNERSHIP.md`](docs/OWNERSHIP.md).

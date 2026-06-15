@@ -3,6 +3,29 @@
 All notable changes to **Travel Rescue — Servicer**. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is [SemVer](https://semver.org/).
 
+## [0.8.0] — 2026-06-15
+
+Licensing & ownership: proprietary **LICENSE** (vendor-retained IP + perpetual client license), **docs/OWNERSHIP.md** handover statement, and a README “Ownership & license” section. Placeholders ([Developer]/[Client]) to fill at handover.
+
+## [0.7.1] — 2026-06-15
+
+R11: README screenshot gallery — standardized image sizing (fixed-width `<img>`, short headers).
+
+## [0.7.0] — 2026-06-15
+
+Revision v2 — Phase R11: walkthrough video (`docs/videos/servicer-walkthrough.webm`) + README section.
+
+## [0.6.0] — 2026-06-15
+
+Revision v2 — Phase R11: servicer = QC inspector.
+
+### Added
+- **`app/qc.tsx`** — a Quality Control console for the trusted-hub QC role. Resolves the inspector's home node
+  via `fulfilment.nodeContext`; only a **trusted `qc_hub`** may open sealed returns (a non-QC node is told so).
+  Surfaces sealed returns to **open at QC** (`qcOpen`) and inspected kits to **pass → release deposit / fail →
+  flag damage** (`qcComplete`), straight from the canonical backend.
+- "QC" tab in the header nav. Typecheck + web export clean.
+
 ## [0.5.3] — 2026-06-14
 
 Phase H — dependency pass (zeroed).

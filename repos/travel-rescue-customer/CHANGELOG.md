@@ -3,6 +3,147 @@
 All notable changes to **Travel Rescue — Customer (canonical)**. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is [SemVer](https://semver.org/).
 
+## [0.42.0] — 2026-06-15
+
+Licensing & ownership: proprietary **LICENSE** (vendor-retained IP + perpetual client license), **docs/OWNERSHIP.md** handover statement, and a README “Ownership & license” section. Placeholders ([Developer]/[Client]) to fill at handover.
+
+## [0.41.0] — 2026-06-15
+
+Revision v2 — Phase R11: walkthrough video (`docs/videos/customer-walkthrough.webm`) + README section.
+
+## [0.40.0] — 2026-06-15
+
+Revision v2 — Phase R11: satellites + ecosystem (seed enablement).
+
+### Added
+- Seed: the demo **servicer** is homed at the trusted QC hub (`qc_inspector`), and a **`returned_sealed`**
+  reservation lands a `received_sealed` kit at the hub with a short seeded **custody trail** — so the servicer
+  QC queue and the admin custody audit demo with real data. `seed.test` updated (6 reservations). **130 tests**.
+- Satellite v2 apps ship in their own repos (manual-ZIP): **servicer** v0.6.0 (QC inspector), **driver** v0.6.0
+  (sealed-custody courier), **ecosystem** v0.6.0 (v2 flow doc + VERSIONS/README refresh).
+
+## [0.39.0] — 2026-06-15
+
+Revision v2 — Phase R10: admin v2 (nodes / catalogue / custody / protection / deployment) — backend API.
+
+### Added
+- **`nodes.create` / `update` / `migrate`** (RBAC `spots:manage`) — node & trust CRUD enforcing the
+  `nodeConfigValid` invariant (a sealed-only node may hold only sealed-safe roles); `migrate` is the
+  admin-triggered, idempotent spots→nodes backfill.
+- **`pricing.listSkus`** + **`pricing.componentPricing`** + **`pricing.setComponentPricing`** (`catalogue:manage`)
+  — tenant catalogue + per-component rent/buyout/deposit/replacement editor (money validated as integer minor units).
+- **`fulfilment.custodyAudit`** — tenant-wide seal-evidence trail; **`protection.listAll`** — open + decided claims
+  enriched for the console. `adminV2.test.ts` (4). **130 tests**, typecheck clean.
+- (Satellite `travel-rescue-admin` ships the five matching console pages in its own repo.)
+
+## [0.38.0] — 2026-06-15
+
+Revision v2 — Phase R9: partner app v2 (node-operator station) — backend enablement.
+
+### Added
+- **`fulfilment.nodeContext`** — resolves an agent's home node + the actions it's allowed to perform
+  (open / dispense / receive / assemble / qc / concierge), applying the same `lib/nodes` trust rules the
+  mutations enforce (a `sealed_only` node can never open).
+- **`fulfilment.nodeWork`** — role-gated fulfilment work lists at the agent's node (`toAssemble` / `toDispense`
+  / `toReceive` / `toQc` / `inQc`), index-driven via `physicalKits.by_node` + `reservations.by_tenant_status`.
+- Seed: homes the demo **agent** at a sealed dispense point (caps `dispenser`/`receiver`) and the demo **spot
+  owner** at the trusted hub (caps `assembler`/`qc_inspector`), and adds a **staged** reservation so the
+  partner station has a real hand-over item. `partnerNode.test.ts` (2). **126 tests**, typecheck clean.
+- (Satellite `travel-rescue-partner` ships the matching node-operator station UI + seal scan in its own repo.)
+
+## [0.37.0] — 2026-06-15
+
+Revision v2 — Phase R8: customer app v2 (Build-your-kit + custody timeline).
+
+### Added
+- **`pricing.ts`** — `quoteModular` (live modular quote: kit fee + per-component daily + buyout auto-convert +
+  refundable deposit + Kit Protection) and `skusForTier`; **`fulfilment.custodyTimeline`** query (the
+  seal/integrity trail for a reservation).
+- Customer app **`app/kit.tsx`** — Build-your-kit: tier → size → fulfilment mode (gated by the tenant's
+  deployment shape via `config.effective`), day stepper, per-component **rent/keep** with live buyout badges,
+  **Kit Protection** toggle, and a full price + deposit breakdown. **`components/CustodyTimeline.tsx`** on the
+  tracking screen (no-ops for legacy reservations), v2 status labels, and a **Build your kit** home CTA.
+- Tests: `pricingV2.test.ts` (2). **124 tests**, backend + app typecheck clean, web export OK.
+
+## [0.36.0] — 2026-06-14
+
+Revision v2 — Phase R7: seed v2 (backend logic-complete).
+
+### Added
+- Seed now populates the full v2 model: **spots→nodes migration + a trusted Lisbon hub**, **kit SKUs**
+  (S/M/L per tier) + **component pricing** (bag/clothing/footwear per tier), **Brand Drop** items, a
+  **Kit Protection plan** (`isInsurance:false`), **pre-sealed stock kits** staged for instant mode, and a
+  resolved **feature config** (shape A, all modes). `reset` clears every v2 table. `seedV2.test.ts` (1) +
+  updated `nodes.test.ts`. **122 tests**, typecheck clean. **Backend revision R1–R7 complete.**
+
+## [0.35.0] — 2026-06-14
+
+Revision v2 — Phase R6: feature flags + deployment shapes A/B/C.
+
+### Added
+- `tenants.featureConfig` + **`lib/featureFlags.ts`** (`resolveFeatureConfig` — defaults + tenant overrides +
+  invariants: protection-never-insurance, modes ∩ deployment-shape) + **`config.ts`** (`effective` query +
+  `setFeatureConfig` admin mutation). Flipping the deployment shape reconfigures available fulfilment modes
+  with no code change. `lib/featureFlags.test.ts` (5) + `config.test.ts` (1). **121 tests**, typecheck clean.
+
+## [0.34.0] — 2026-06-14
+
+Revision v2 — Phase R5: protection guarantee + Brand Drop + UGC.
+
+### Added
+- **`protection.ts`** + `protectionPlans`/`protectionClaims` + `lib/protection.ts` — Kit Protection as a
+  **self-funded discretionary guarantee** (never insurance): file (gated on opt-in), adjudicate (staff),
+  capped wallet payout. **`brandDrop.ts`** + `brandDropItems` (+ `kitSkus.brandDropItemIds`, `brands.ugcOptIn`).
+  **`ugc.ts`** + `ugcShares` — idempotent post-rescue share prompt + one-time wallet reward.
+  Tests: `lib/protection.test.ts` (3) + `protectionUgc.test.ts` (3). **115 tests**, typecheck clean.
+
+## [0.33.0] — 2026-06-14
+
+Revision v2 — Phase R4: fulfilment + sealed-custody chain.
+
+### Added
+- **`fulfilment.ts`** — enqueueAssembly → seal → stage → dispense → openByCustomer → startReturn →
+  submitReturn (gated on seal + 2 photos) → receiveAtNode → qcOpen → qcComplete. Each hop writes a
+  `custodyEvent`; guards enforce trusted-only opening, dispense/receive role checks, seal-integrity blocking,
+  and reservation/kit state-machine transitions. New `assemblyJobs` table; reservation v2 fields;
+  `serviceJobs` gains `qc_return`. `fulfilment.test.ts` (2 — full chain + guards). **109 tests**, typecheck clean.
+
+## [0.32.0] — 2026-06-14
+
+Revision v2 — Phase R3: seal lifecycle + custody chain.
+
+### Added
+- `physicalKits` seal/custody fields + v2 seal states; new **`custodyEvents`** evidence-chain table.
+- `lib/reservationStateMachine.ts` extended to the v2 lifecycle (`assigned_kit`/`staged`/`dispensed`/
+  `returned_sealed`/`qc`) — all legacy transitions preserved.
+- **`lib/custody.ts`** — pure kit-seal state machine + integrity rule (non-`ok` seal auto-flags) + trust
+  guard (opening hops rejected at `sealed_only` nodes). `lib/custody.test.ts` (7). **107 tests**, typecheck clean.
+
+## [0.31.0] — 2026-06-14
+
+Revision v2 — Phase R2: kit SKUs + modular rent/keep pricing.
+
+### Added
+- **`kitSkus`** (tier × size × variant) + **`componentPricing`** (bag/clothing/footwear → daily · buyout ·
+  deposit · replacement); `tiers.sizes` + `kitItems.isReturnable/componentType/sizeVariations`.
+- **`computeModularQuote`** in `lib/pricing.ts` — pure: kit fee + per-component daily + **buyout auto-convert**
+  + deposit (returnables only) + optional Kit Protection + credit. Matches the v2 worked example
+  (€45 pay / €60 deposit). New `lib/modularPricing.test.ts` (6). Legacy `computeQuote` untouched.
+  **100 tests**, typecheck clean.
+
+## [0.30.0] — 2026-06-14
+
+Revision v2 — Phase R1: node & trust model.
+
+### Added
+- **`nodes`** table (supersedes `spots`): trust tiers (`trusted` may open contents · `sealed_only` never opens),
+  roles (assembly_hub/qc_hub/dispense_point/return_point/locker/concierge), capacity-by-SKU, locker config,
+  `legacySpotId` back-ref. Extended provider capabilities (assembler/qc_inspector/dispenser/receiver/courier/
+  concierge) + `homeNodeId`.
+- **`lib/nodes.ts`** (pure trust/role rules) + **`nodes.ts`** (`nearby`/`list`/`get` + idempotent
+  `migrateFromSpots`). `spots` + all current flows untouched. **94 tests** (87+7), typecheck clean.
+- **`docs/REVISION-V2.md`** — engineering phase tracker (R1–R12).
+
 ## [0.29.3] — 2026-06-14
 
 Phase H — dependency pass (zeroed).

@@ -1,6 +1,7 @@
 {
   "name": "@travel-rescue/internal-ops",
-  "version": "0.3.1",
+  "version": "0.5.0",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "type": "module",
   "description": "Travel Rescue — internal staff ops console: live platform insights, tenant health, release control, incident response. Client-side SPA, white-label.",

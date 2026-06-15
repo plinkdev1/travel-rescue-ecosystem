@@ -1,6 +1,7 @@
 {
   "name": "@rebound/servicer",
-  "version": "0.5.3",
+  "version": "0.8.0",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {

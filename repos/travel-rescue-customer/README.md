@@ -264,3 +264,21 @@ MoR payments, integrations, geofencing, Maps/Waze) are folded into each phase.
 
 Proprietary — © 2026. Brand stand-ins in the public PoC are fictional; no third-party
 trademarks or luggage-storage platforms IP are used.
+
+## 🎥 Walkthrough
+
+A screen recording of the main flows is committed at
+[`docs/videos/customer-walkthrough.webm`](docs/videos/customer-walkthrough.webm) (648K). GitHub shows a **View raw**
+download for `.webm` files — click through to download and play. _(Optional: host it on YouTube/Loom and paste the
+link in the table below for an inline player.)_
+
+| Demo | What it shows | Hosted |
+|---|---|---|
+| **Customer app** | Onboarding → home (live map + spots) → **Build-your-kit** (tier · size · fulfilment mode, per-component rent/keep + buyout, Kit Protection) → **track** (custody & seal trail) → bookings | _(add link)_ |
+
+## 📄 Ownership & license
+
+Proprietary software. Intellectual property is **retained by [Developer]**; **[Client]** holds a
+**perpetual license** to run, modify, and deploy it (see [`LICENSE`](LICENSE)). Your deployment, data,
+keys, and branding are yours. The builder's involvement ends at handover; ongoing support is a separate,
+optional contract. Full statement: [`docs/OWNERSHIP.md`](docs/OWNERSHIP.md).

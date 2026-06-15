@@ -10,6 +10,10 @@ export const STATUS_LABEL: Record<string, string> = {
   picked_up: "Picked up",
   active: "In use",
   return_initiated: "Return started",
+  // v2 sealed-custody states
+  staged: "Staged",
+  dispensed: "Dispensed",
+  returned_sealed: "Sealed return",
 };
 
 export const LEG_LABEL: Record<string, string> = {

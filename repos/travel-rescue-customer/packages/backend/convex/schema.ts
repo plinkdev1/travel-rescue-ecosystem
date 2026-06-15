@@ -45,10 +45,17 @@ const weeklyHours = v.object({
 export const reservationStatusValidator = v.union(
   v.literal("pending_payment"),
   v.literal("confirmed"),
+  // v2 sealed-custody lifecycle (Addendum 1 §4.1)
+  v.literal("assigned_kit"),
+  v.literal("staged"),
+  v.literal("dispensed"),
+  // legacy delivery-leg states (back-compat — kept until apps fully adopt v2)
   v.literal("dispatched"),
   v.literal("picked_up"),
   v.literal("active"),
   v.literal("return_initiated"),
+  v.literal("returned_sealed"),
+  v.literal("qc"),
   v.literal("returned"),
   v.literal("completed"),
   v.literal("cancelled"),
@@ -60,6 +67,12 @@ const fulfillmentMode = v.union(
   v.literal("delivery"),
   v.literal("locker"),
 );
+
+// v2 fulfilment axis (Addendum 1 §2): how/when the kit is sealed. Combined with an
+// `isDelivery` flag. Plus the per-component rent/keep choice for modular pricing.
+const fulfilmentModeV2 = v.union(v.literal("order_ahead"), v.literal("instant"), v.literal("concierge"));
+const componentChoice = v.union(v.literal("rent"), v.literal("keep"));
+const componentTypeLit = v.union(v.literal("bag"), v.literal("clothing"), v.literal("footwear"));
 
 const userRole = v.union(
   v.literal("owner"), // tenant/client owner — superadmin (provisions all accounts)
@@ -99,17 +112,28 @@ const providerProfile = v.object({
   type: v.union(v.literal("spot"), v.literal("agent"), v.literal("driver"), v.literal("servicer"), v.literal("host")),
   capabilities: v.array(
     v.union(
+      // legacy (E10) capabilities — kept for back-compat
       v.literal("handover"),
       v.literal("intake"),
       v.literal("delivery"),
       v.literal("pickup"),
       v.literal("storage"),
+      // v2 node-staff capabilities (Addendum 1 §1.4) — must match the node's role + trust tier
+      v.literal("assembler"),
+      v.literal("qc_inspector"),
+      v.literal("dispenser"),
+      v.literal("receiver"),
+      v.literal("courier"),
+      v.literal("concierge"),
     ),
   ),
   serviceTypes: v.optional(
     v.array(v.union(v.literal("laundry"), v.literal("repair"), v.literal("replace"), v.literal("recycle"))),
   ),
   vehicle: v.optional(v.string()),
+  // v2: the trusted/sealed node this staff member operates at (their capabilities
+  // must be compatible with the node's role + trust tier).
+  homeNodeId: v.optional(v.id("nodes")),
   payoutAccountId: v.optional(v.string()),
   ratingAvg: v.number(),
   ratingCount: v.number(),
@@ -129,6 +153,29 @@ const appSurface = v.union(
   v.literal("admin"),
   v.literal("servicer"),
   v.literal("driver"),
+);
+
+// v2 node & trust model (Addendum 1 §1). Every physical location is a `node` with
+// a trust tier and one or more roles. Only `trusted` nodes may OPEN kit contents
+// (assemble/seal/inspect/launder); `sealed_only` nodes (3rd-party spots + lockers)
+// handle sealed units only and never open. See lib/nodes.ts for the rules.
+const trustTier = v.union(v.literal("trusted"), v.literal("sealed_only"));
+const nodeRole = v.union(
+  v.literal("assembly_hub"), // assemble + outbound seal (trusted only)
+  v.literal("qc_hub"), // open returns + inspect + launder + repack + reseal (trusted only)
+  v.literal("dispense_point"), // hand over sealed kits (any tier)
+  v.literal("return_point"), // receive sealed returns (any tier)
+  v.literal("locker"), // self-service sealed dispense/return (sealed_only)
+  v.literal("concierge"), // staffed show-and-seal (trusted only)
+);
+const nodeType = v.union(
+  v.literal("cafe"),
+  v.literal("shop"),
+  v.literal("hotel"),
+  v.literal("locker"),
+  v.literal("warehouse"),
+  v.literal("operated"),
+  v.literal("host"),
 );
 
 export default defineSchema({
@@ -176,6 +223,24 @@ export default defineSchema({
     fulfillmentModes: v.array(fulfillmentMode),
     // Free-form, forward-compatible description of catalogue semantics per vertical.
     verticalConfig: v.optional(v.record(v.string(), v.any())),
+    // v2 deployment config (Addendum 1 §7) — the per-tenant switches that let the same
+    // code serve owned-hub / partner-hub / pure-sealed-locker deployments + gate features.
+    featureConfig: v.optional(
+      v.object({
+        deploymentShape: v.union(v.literal("A_owned_hub"), v.literal("B_partner_hub"), v.literal("C_central_sealed")),
+        trustedHubOwnership: v.union(v.literal("platform"), v.literal("partner"), v.literal("mixed")),
+        fulfilmentModes: v.array(fulfilmentModeV2),
+        lockersEnabled: v.boolean(),
+        conciergeEnabled: v.boolean(),
+        deliveryEnabled: v.boolean(),
+        protectionEnabled: v.boolean(),
+        protectionIsInsurance: v.boolean(), // false by invariant
+        brandDropEnabled: v.boolean(),
+        ugcEngineEnabled: v.boolean(),
+        componentKeepEnabled: v.boolean(),
+        sizingModel: v.union(v.literal("tiered_sizes"), v.literal("generous_unisex")),
+      }),
+    ),
     // Exactly one active payment processor (mutual exclusion); LS = Merchant of Record.
     // See lib/payments.ts — validated by assertSinglePaymentProvider.
     paymentConfig: v.object({
@@ -299,6 +364,54 @@ export default defineSchema({
     .index("by_geohash", ["geohash"])
     .index("by_owner", ["ownerUserId"]),
 
+  /**
+   * Nodes (Addendum 1 §1) — the v2 supply model that supersedes `spots`. Every
+   * physical location is a node with a `trustTier` + `roles[]`. Legacy `spots`
+   * are migrated 1:1 (see nodes.migrateFromSpots) as `sealed_only`
+   * dispense/return points; `spots` stays readable until the apps adopt nodes.
+   */
+  nodes: defineTable({
+    tenantId: v.id("tenants"),
+    serviceRegionId: v.id("serviceRegions"),
+    ownerUserId: v.optional(v.id("users")),
+    name: v.string(),
+    type: nodeType,
+    trustTier,
+    roles: v.array(nodeRole),
+    description: v.optional(v.string()),
+    photoUrls: v.optional(v.array(v.string())),
+    geo,
+    geohash: v.string(),
+    placeId: v.optional(v.string()),
+    addressFormatted: v.string(),
+    hours: weeklyHours,
+    status: v.union(v.literal("active"), v.literal("paused"), v.literal("pending")),
+    // Sealed units on hand by SKU (kitSkus arrive in R2; keyed by skuId string).
+    capacityBySku: v.optional(v.record(v.string(), v.number())),
+    lockerConfig: v.optional(
+      v.object({ bays: v.number(), accessType: v.union(v.literal("code"), v.literal("qr")) }),
+    ),
+    ratingAvg: v.number(),
+    ratingCount: v.number(),
+    badges: v.array(
+      v.union(v.literal("travellers_choice"), v.literal("new"), v.literal("eco")),
+    ),
+    discountPct: v.optional(v.number()),
+    priceFromMinor: v.number(),
+    partnerStripeAccountId: v.optional(v.string()),
+    isPlatformOwned: v.boolean(),
+    // Back-reference to the legacy spot this node was migrated from (idempotent migration).
+    legacySpotId: v.optional(v.id("spots")),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_tenant_status", ["tenantId", "status"])
+    .index("by_region", ["serviceRegionId"])
+    .index("by_region_status", ["serviceRegionId", "status"])
+    .index("by_geohash", ["geohash"])
+    .index("by_owner", ["ownerUserId"])
+    .index("by_trustTier", ["tenantId", "trustTier"])
+    .index("by_legacy_spot", ["legacySpotId"]),
+
   // -------------------------------------------------------------------------
   // Catalogue: tiers, items, brands
   // -------------------------------------------------------------------------
@@ -314,6 +427,7 @@ export default defineSchema({
     dailyPriceMinor: v.number(),
     depositMinor: v.number(),
     includedCategories: v.array(v.string()),
+    sizes: v.optional(v.array(v.string())), // offered size codes (S|M|L|XL…) — v2
     brandPositioning: v.union(
       v.literal("basic"),
       v.literal("mid"),
@@ -345,6 +459,11 @@ export default defineSchema({
     brandId: v.optional(v.id("brands")),
     isSponsored: v.boolean(),
     isConsumable: v.boolean(),
+    // v2 modular components: which durable component this item is (if any), whether
+    // it's returned (vs kept/consumed), and its size variations.
+    isReturnable: v.optional(v.boolean()),
+    componentType: v.optional(v.union(v.literal("bag"), v.literal("clothing"), v.literal("footwear"))),
+    sizeVariations: v.optional(v.array(v.string())),
     variations: v.array(v.object({ type: v.string(), options: v.array(v.string()) })),
     replacementCostMinor: v.number(),
     active: v.boolean(),
@@ -363,6 +482,49 @@ export default defineSchema({
     .index("by_tier", ["tierId"])
     .index("by_kitItem", ["kitItemId"]),
 
+  /**
+   * Kit SKUs (Addendum 1 §2/§3.2) — a sealable kit configuration = tier × size ×
+   * variant. Pre-sealed `physicalKits` are instances of a SKU.
+   */
+  kitSkus: defineTable({
+    tenantId: v.id("tenants"),
+    tierId: v.id("tiers"),
+    sizeCode: v.string(), // S|M|L|XL…
+    variantKey: v.string(), // brand set / contents option
+    displayName: v.string(),
+    componentRefs: v.object({
+      bagItemId: v.optional(v.id("kitItems")),
+      clothingItemId: v.optional(v.id("kitItems")),
+      footwearItemId: v.optional(v.id("kitItems")),
+    }),
+    consumableItemIds: v.array(v.id("kitItems")),
+    brandSetId: v.optional(v.id("brands")), // brand-selectable variants (Tier 3+)
+    brandDropItemIds: v.optional(v.array(v.id("brandDropItems"))), // free Brand Drop merch (R5)
+    sealable: v.boolean(),
+    active: v.boolean(),
+    sortOrder: v.number(),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_tier", ["tierId"])
+    .index("by_tier_size", ["tierId", "sizeCode"]),
+
+  /**
+   * Per-component pricing (Addendum 1 §3.3) — each durable component (bag /
+   * clothing / footwear) is independently rent-or-keep with a buyout ceiling.
+   */
+  componentPricing: defineTable({
+    tenantId: v.id("tenants"),
+    tierId: v.id("tiers"),
+    componentType: v.union(v.literal("bag"), v.literal("clothing"), v.literal("footwear")),
+    dailyMinor: v.number(),
+    buyoutMinor: v.number(), // accrued daily ≥ buyout → auto-convert to "kept"
+    depositMinor: v.number(), // refundable hold while rented
+    replacementMinor: v.number(),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_tier", ["tierId"])
+    .index("by_tier_component", ["tierId", "componentType"]),
+
   /** Partner brands supplying/sponsoring items (Merchant persona). */
   brands: defineTable({
     tenantId: v.id("tenants"),
@@ -380,35 +542,118 @@ export default defineSchema({
     payoutAccountId: v.optional(v.string()),
     status: v.union(v.literal("active"), v.literal("pending"), v.literal("paused")),
     analyticsOptIn: v.boolean(),
+    ugcOptIn: v.optional(v.boolean()), // brand opts into the rescue-moment UGC engine (R5)
   })
     .index("by_tenant", ["tenantId"])
     .index("by_tenant_status", ["tenantId", "status"])
     .index("by_owner", ["ownerUserId"]),
 
-  /** Individual trackable kit-bag inventory units (handover/return lifecycle). */
+  /** Free brand-supplied merch in the consumable layer — the Brand Drop (Addendum 1 §3.4). */
+  brandDropItems: defineTable({
+    tenantId: v.id("tenants"),
+    brandId: v.optional(v.id("brands")),
+    name: v.string(),
+    photoUrl: v.optional(v.string()),
+    isSample: v.boolean(),
+    costToPlatformMinor: v.number(), // ≈ 0 — brand-funded for exposure/sampling
+    active: v.boolean(),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_brand", ["brandId"]),
+
+  /** Individual trackable kit-bag inventory units (seal/custody lifecycle). */
   physicalKits: defineTable({
     tenantId: v.id("tenants"),
     tierId: v.id("tiers"),
-    spotId: v.optional(v.id("spots")),
+    skuId: v.optional(v.id("kitSkus")), // v2 — which SKU this unit instantiates
+    spotId: v.optional(v.id("spots")), // legacy location (back-compat)
+    currentNodeId: v.optional(v.id("nodes")), // v2 current location
     qrCode: v.string(),
     state: v.union(
+      // legacy states (back-compat)
       v.literal("available"),
       v.literal("reserved"),
       v.literal("out"),
       v.literal("returned_dirty"),
+      // v2 seal lifecycle (Addendum 1 §4.2)
+      v.literal("in_stock"),
+      v.literal("assembling"),
+      v.literal("sealed_staged"),
+      v.literal("dispensed"),
+      v.literal("in_use"),
+      v.literal("returning"),
+      v.literal("received_sealed"),
+      v.literal("in_qc"),
+      // shared
       v.literal("servicing"),
       v.literal("retired"),
     ),
+    // Tamper-evident seals (Addendum 1 §3.5): outbound applied by a hub, return by the customer.
+    outboundSeal: v.optional(
+      v.object({
+        number: v.string(),
+        appliedByUserId: v.optional(v.id("users")),
+        appliedAt: v.number(),
+        photoId: v.optional(v.string()),
+      }),
+    ),
+    returnSeal: v.optional(
+      v.object({
+        number: v.string(),
+        appliedByCustomer: v.boolean(),
+        appliedAt: v.number(),
+        photoId: v.optional(v.string()),
+      }),
+    ),
+    // Exactly what was sealed in (item + variation) — the evidence baseline for disputes.
+    manifestSnapshot: v.optional(
+      v.array(v.object({ name: v.string(), kitItemId: v.optional(v.id("kitItems")), variation: v.optional(v.string()) })),
+    ),
     conditionNotes: v.optional(v.string()),
     lastServicedAt: v.optional(v.number()),
+    lastQcAt: v.optional(v.number()),
     assignedReservationId: v.optional(v.id("reservations")),
   })
     .index("by_tenant", ["tenantId"])
     .index("by_spot", ["spotId"])
+    .index("by_node", ["currentNodeId"])
     .index("by_tier", ["tierId"])
+    .index("by_sku", ["skuId"])
     .index("by_state", ["state"])
     .index("by_qr", ["qrCode"])
     .index("by_reservation", ["assignedReservationId"]),
+
+  /**
+   * Custody events (Addendum 1 §3.6) — the trust/evidence chain. Every sealed hop
+   * logs the actor + node + seal number seen + integrity + photo + timestamp. This
+   * chain is the single source of truth for disputes, deposit decisions, protection
+   * claims and the audit dashboard. A `broken|mismatch|missing` integrity auto-flags.
+   */
+  custodyEvents: defineTable({
+    tenantId: v.id("tenants"),
+    physicalKitId: v.id("physicalKits"),
+    reservationId: v.optional(v.id("reservations")),
+    hop: v.union(
+      v.literal("hub_sealed"),
+      v.literal("staged"),
+      v.literal("dispensed"),
+      v.literal("opened_by_customer"),
+      v.literal("customer_resealed"),
+      v.literal("received_at_node"),
+      v.literal("opened_at_qc"),
+    ),
+    actorUserId: v.optional(v.id("users")),
+    nodeId: v.optional(v.id("nodes")),
+    sealNumberSeen: v.optional(v.string()),
+    sealIntegrity: v.union(v.literal("ok"), v.literal("broken"), v.literal("mismatch"), v.literal("missing")),
+    photoIds: v.array(v.string()), // photo refs/URLs (PoC) — swap to _storage ids when uploads are wired
+
+    note: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_kit", ["physicalKitId"])
+    .index("by_reservation", ["reservationId"])
+    .index("by_node", ["nodeId"]),
 
   // -------------------------------------------------------------------------
   // Core order object & money
@@ -461,6 +706,36 @@ export default defineSchema({
     deliveryDriverId: v.optional(v.id("users")),
     returnDriverId: v.optional(v.id("users")),
     serviceJobId: v.optional(v.id("serviceJobs")),
+    // --- v2 sealed-custody + modular fields (Addendum 1 §3.7), additive/optional ---
+    fulfilmentModeV2: v.optional(fulfilmentModeV2),
+    isDelivery: v.optional(v.boolean()),
+    skuId: v.optional(v.id("kitSkus")),
+    sizeCode: v.optional(v.string()),
+    variantKey: v.optional(v.string()),
+    componentChoices: v.optional(
+      v.object({
+        bag: v.optional(componentChoice),
+        clothing: v.optional(componentChoice),
+        footwear: v.optional(componentChoice),
+      }),
+    ),
+    buyoutAutoConverted: v.optional(v.array(componentTypeLit)),
+    pricingV2: v.optional(
+      v.object({
+        kitFeeMinor: v.number(),
+        protectionMinor: v.number(),
+        componentChargeMinor: v.number(),
+        depositMinor: v.number(),
+        totalMinor: v.number(),
+        currency: v.string(),
+      }),
+    ),
+    protectionOptIn: v.optional(v.boolean()),
+    outboundCustodyOk: v.optional(v.boolean()),
+    returnCustodyOk: v.optional(v.boolean()),
+    dispenseNodeId: v.optional(v.id("nodes")),
+    returnNodeId: v.optional(v.id("nodes")),
+    lockerAccessCode: v.optional(v.string()),
     timeline: v.array(
       v.object({
         status: reservationStatusValidator,
@@ -529,6 +804,39 @@ export default defineSchema({
     .index("by_tenant", ["tenantId"])
     .index("by_reservation", ["reservationId"])
     .index("by_payee", ["payeeUserId"]),
+
+  /**
+   * Kit Protection (Addendum 1 §3.9, Pricing v2 §5) — a self-funded **discretionary
+   * guarantee**, explicitly NOT insurance (`isInsurance: false`), capping customer
+   * liability. Claims are adjudicated at the operator's discretion.
+   */
+  protectionPlans: defineTable({
+    tenantId: v.id("tenants"),
+    name: v.string(),
+    feeMinor: v.number(),
+    coverageCapMinor: v.number(),
+    isInsurance: v.boolean(), // always false — discretionary guarantee, no insurance licence
+    terms: v.optional(v.string()),
+    active: v.boolean(),
+  }).index("by_tenant", ["tenantId"]),
+
+  protectionClaims: defineTable({
+    tenantId: v.id("tenants"),
+    reservationId: v.id("reservations"),
+    userId: v.id("users"),
+    type: v.union(v.literal("lost"), v.literal("stolen"), v.literal("damaged")),
+    amountClaimedMinor: v.number(),
+    evidencePhotoIds: v.array(v.string()),
+    status: v.union(v.literal("open"), v.literal("approved"), v.literal("denied")),
+    payoutMinor: v.optional(v.number()),
+    decidedByUserId: v.optional(v.id("users")),
+    decidedAt: v.optional(v.number()),
+    createdAt: v.number(),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_reservation", ["reservationId"])
+    .index("by_user", ["userId"])
+    .index("by_status", ["status"]),
 
   // -------------------------------------------------------------------------
   // Social: reviews & favourites
@@ -648,6 +956,7 @@ export default defineSchema({
       v.literal("repair"),
       v.literal("replace"),
       v.literal("recycle"),
+      v.literal("qc_return"), // v2 — QC inspection of a sealed return at a qc_hub
     ),
     status: v.union(
       v.literal("requested"),
@@ -665,6 +974,7 @@ export default defineSchema({
       ),
     ),
     inspectionNotes: v.optional(v.string()),
+    custodyEventIds: v.optional(v.array(v.id("custodyEvents"))), // v2 — QC evidence chain
     costMinor: v.number(),
     createdAt: v.number(),
     completedAt: v.optional(v.number()),
@@ -672,6 +982,28 @@ export default defineSchema({
     .index("by_kit", ["physicalKitId"])
     .index("by_partner", ["servicePartnerId"])
     .index("by_servicer", ["servicerUserId"])
+    .index("by_status", ["status"]),
+
+  /**
+   * Assembly jobs (Addendum 1 §3.8) — a hub assembles a kit to-order (for a
+   * reservation) or to-stock (replenish a SKU), then applies the outbound seal.
+   * Runs only at a `trusted` assembly_hub node.
+   */
+  assemblyJobs: defineTable({
+    tenantId: v.id("tenants"),
+    reservationId: v.optional(v.id("reservations")),
+    skuId: v.id("kitSkus"),
+    hubNodeId: v.id("nodes"),
+    assignedUserId: v.optional(v.id("users")),
+    physicalKitId: v.optional(v.id("physicalKits")),
+    type: v.union(v.literal("to_order"), v.literal("to_stock")),
+    status: v.union(v.literal("queued"), v.literal("assembling"), v.literal("sealed"), v.literal("staged")),
+    sealNumber: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_hub", ["hubNodeId"])
+    .index("by_reservation", ["reservationId"])
     .index("by_status", ["status"]),
 
   /** Admin actions, money events, status overrides. */
@@ -829,6 +1161,25 @@ export default defineSchema({
     .index("by_tenant", ["tenantId"])
     .index("by_referrer", ["referrerUserId"])
     .index("by_code", ["code"]),
+
+  /**
+   * Rescue-moment UGC engine (Pricing v2 §6.2) — a post-rescue share prompt that
+   * captures an authentic "[brand] saved my trip" story and rewards the customer
+   * with wallet credit.
+   */
+  ugcShares: defineTable({
+    tenantId: v.id("tenants"),
+    reservationId: v.id("reservations"),
+    userId: v.id("users"),
+    brandId: v.optional(v.id("brands")),
+    text: v.optional(v.string()),
+    rewardMinor: v.number(),
+    status: v.union(v.literal("prompted"), v.literal("shared"), v.literal("rewarded")),
+    createdAt: v.number(),
+  })
+    .index("by_tenant", ["tenantId"])
+    .index("by_reservation", ["reservationId"])
+    .index("by_user", ["userId"]),
 
   // -------------------------------------------------------------------------
   // Ops

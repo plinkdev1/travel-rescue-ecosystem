@@ -32,9 +32,9 @@ Live location broadcasts power the customer's real-time tracking. See the canoni
 
 ## Screenshots
 
-| Onboarding | Available legs | Leg (map · navigate · chat) | Earnings | Settings (Maps/Waze) |
+| Onboarding | Legs | Leg | Earnings | Settings |
 |:---:|:---:|:---:|:---:|:---:|
-| ![Onboarding](./docs/screenshots/01-onboarding.png) | ![Queue](./docs/screenshots/02-queue.png) | ![Leg](./docs/screenshots/03-leg.png) | ![Earnings](./docs/screenshots/04-earnings.png) | ![Settings](./docs/screenshots/05-settings.png) |
+| <img src="./docs/screenshots/01-onboarding.png" width="150" alt="Onboarding"> | <img src="./docs/screenshots/02-queue.png" width="150" alt="Available legs"> | <img src="./docs/screenshots/03-leg.png" width="150" alt="Leg (map · navigate · chat)"> | <img src="./docs/screenshots/04-earnings.png" width="150" alt="Earnings"> | <img src="./docs/screenshots/05-settings.png" width="150" alt="Settings (Maps/Waze)"> |
 
 ## Tech stack
 
@@ -61,3 +61,21 @@ Demo-mode resolves the seeded `driver` user until Convex Auth lands; RBAC behind
 ## License
 
 Proprietary — © 2026. No third-party trademarks or third-party brand IP are used.
+
+## 🎥 Walkthrough
+
+A screen recording of the main flows is committed at
+[`docs/videos/driver-walkthrough.webm`](docs/videos/driver-walkthrough.webm) (344K). GitHub shows a **View raw**
+download for `.webm` files — click through to download and play. _(Optional: host it on YouTube/Loom and paste the
+link in the table below for an inline player.)_
+
+| Demo | What it shows | Hosted |
+|---|---|---|
+| **Driver (courier) app** | Queue → leg (**sealed-custody courier**: never-open notice + seal-intact gate) → earnings | _(add link)_ |
+
+## 📄 Ownership & license
+
+Proprietary software. Intellectual property is **retained by [Developer]**; **[Client]** holds a
+**perpetual license** to run, modify, and deploy it (see [`LICENSE`](LICENSE)). Your deployment, data,
+keys, and branding are yours. The builder's involvement ends at handover; ongoing support is a separate,
+optional contract. Full statement: [`docs/OWNERSHIP.md`](docs/OWNERSHIP.md).

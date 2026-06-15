@@ -3,6 +3,27 @@
 All notable changes to **Travel Rescue — Driver**. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is [SemVer](https://semver.org/).
 
+## [0.8.0] — 2026-06-15
+
+Licensing & ownership: proprietary **LICENSE** (vendor-retained IP + perpetual client license), **docs/OWNERSHIP.md** handover statement, and a README “Ownership & license” section. Placeholders ([Developer]/[Client]) to fill at handover.
+
+## [0.7.1] — 2026-06-15
+
+R11: README screenshot gallery — standardized image sizing (fixed-width `<img>`, short headers).
+
+## [0.7.0] — 2026-06-15
+
+Revision v2 — Phase R11: walkthrough video (`docs/videos/driver-walkthrough.webm`) + README section.
+
+## [0.6.0] — 2026-06-15
+
+Revision v2 — Phase R11: driver = sealed-custody courier.
+
+### Added
+- Leg screen now frames the driver as a **courier of sealed units**: a "Sealed unit · do not open" notice and a
+  **seal-intact confirmation** that gates leg completion (a courier verifies the tamper-evident seal matches at
+  handover and never opens the bag). v2 sealed-custody status labels.
+
 ## [0.5.3] — 2026-06-14
 
 Phase H — dependency pass (zeroed).

@@ -27,6 +27,7 @@ export default function Leg() {
   const mapsProvider = useAppStore((s) => s.mapsProvider);
   const [msg, setMsg] = useState("");
   const [done, setDone] = useState(false);
+  const [sealOk, setSealOk] = useState(false);
 
   if (leg === undefined) return <View style={{ flex: 1, backgroundColor: t.colors.surface.lavender }} />;
   const driverId = driver?._id;
@@ -59,6 +60,22 @@ export default function Leg() {
           <Body size="bodyLg">{leg.customerName}</Body>
         </View>
 
+        {/* Courier sealed-custody discipline (Revision v2) — couriers move sealed
+            units between nodes and must never open them. */}
+        <Card style={{ gap: 8, backgroundColor: t.colors.surface.lavender }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Ionicons name="cube" size={18} color={t.colors.accent.plum} />
+            <Heading level={3} style={{ flex: 1 }}>Sealed unit · do not open</Heading>
+          </View>
+          <Body size="bodySm">Carry the bag sealed. Check the tamper-evident seal is intact and matches at handover — if it&apos;s broken or wrong, don&apos;t complete the leg and flag it in chat.</Body>
+          <Pressable onPress={() => setSealOk((v) => !v)} style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4 }}>
+            <View style={{ width: 24, height: 24, borderRadius: 6, alignItems: "center", justifyContent: "center", backgroundColor: sealOk ? t.colors.success.pillText : t.colors.surface.page, borderWidth: 1.5, borderColor: sealOk ? t.colors.success.pillText : t.colors.text.secondary }}>
+              {sealOk ? <Ionicons name="checkmark" size={16} color="#FFFFFF" /> : null}
+            </View>
+            <Body weight="700" color={t.colors.text.ink}>Seal intact &amp; matches</Body>
+          </Pressable>
+        </Card>
+
         <Card style={{ gap: 10 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Ionicons name="location" size={18} color={t.colors.accent.plum} />
@@ -87,7 +104,8 @@ export default function Leg() {
 
         <View style={{ gap: 10 }}>
           {!leg.assignedToMe ? <Button label="Accept this leg" icon="checkmark-circle" onPress={doAccept} disabled={!driverId} /> : null}
-          <Button label={leg.legType === "delivery" ? "Mark delivered" : "Mark collected"} icon="arrow-forward" onPress={doComplete} disabled={!driverId} />
+          <Button label={leg.legType === "delivery" ? "Mark delivered" : "Mark collected"} icon="arrow-forward" onPress={doComplete} disabled={!driverId || !sealOk} />
+          {!sealOk ? <Body size="bodySm" color={t.colors.text.secondary} style={{ textAlign: "center" }}>Confirm the seal is intact to complete this leg.</Body> : null}
         </View>
 
         <View style={{ gap: 10 }}>

@@ -1,8 +1,9 @@
 {
   "name": "@travel-rescue/ecosystem",
-  "version": "0.7.0",
+  "version": "0.8.0",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true,
-  "description": "Travel Rescue \u2014 ecosystem hub: the map of the white-label, multi-sided rescue-kit marketplace product family.",
+  "description": "Travel Rescue — ecosystem hub: the map of the white-label, multi-sided rescue-kit marketplace product family.",
   "scripts": {
     "release": "bash scripts/make-release.sh"
   }

@@ -28,11 +28,11 @@ the agent/spot app of the ecosystem; full product context lives in the canonical
 
 > Captured from the **Expo web export against the live seeded backend** (real Lisbon job, map + chat).
 
-| Onboarding | Queue | Job (navigate · QR · live map · chat) |
+| Onboarding | Queue | Job |
 |:---:|:---:|:---:|
-| ![Onboarding](./docs/screenshots/01-onboarding.png) | ![Queue](./docs/screenshots/02-queue.png) | ![Job](./docs/screenshots/03-job.png) |
-| **Earnings** | **Settings (Maps/Waze)** | |
-| ![Earnings](./docs/screenshots/04-earnings.png) | ![Settings](./docs/screenshots/05-settings.png) | |
+| <img src="./docs/screenshots/01-onboarding.png" width="200" alt="Onboarding"> | <img src="./docs/screenshots/02-queue.png" width="200" alt="Queue"> | <img src="./docs/screenshots/03-job.png" width="200" alt="Job (navigate · QR · live map · chat)"> |
+| **Earnings** | **Settings** | **Notifications** |
+| <img src="./docs/screenshots/04-earnings.png" width="200" alt="Earnings"> | <img src="./docs/screenshots/05-settings.png" width="200" alt="Settings (Maps/Waze)"> | <img src="./docs/screenshots/06-notifications.png" width="200" alt="Notifications"> |
 
 ## Features (live)
 
@@ -84,3 +84,21 @@ behind every action are already real.
 ## License
 
 Proprietary — © 2026. No third-party trademarks or luggage-storage platforms IP are used.
+
+## 🎥 Walkthrough
+
+A screen recording of the main flows is committed at
+[`docs/videos/partner-walkthrough.webm`](docs/videos/partner-walkthrough.webm) (396K). GitHub shows a **View raw**
+download for `.webm` files — click through to download and play. _(Optional: host it on YouTube/Loom and paste the
+link in the table below for an inline player.)_
+
+| Demo | What it shows | Hosted |
+|---|---|---|
+| **Partner (node operator) app** | Queue → **node-operator station** (sealed dispense / receive with seal scan; the never-open rule for sealed-only nodes) → earnings | _(add link)_ |
+
+## 📄 Ownership & license
+
+Proprietary software. Intellectual property is **retained by [Developer]**; **[Client]** holds a
+**perpetual license** to run, modify, and deploy it (see [`LICENSE`](LICENSE)). Your deployment, data,
+keys, and branding are yours. The builder's involvement ends at handover; ongoing support is a separate,
+optional contract. Full statement: [`docs/OWNERSHIP.md`](docs/OWNERSHIP.md).

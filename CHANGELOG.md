@@ -3,6 +3,10 @@
 All notable changes to **Travel Rescue — Ecosystem hub**. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is [SemVer](https://semver.org/).
 
+## [0.8.0] — 2026-06-15
+
+Licensing & ownership across the bundle: root **LICENSE** + **docs/OWNERSHIP.md** + README section, and **re-vendored `repos/`** so every embedded repo carries its LICENSE/OWNERSHIP and the standardized driver/servicer galleries.
+
 ## [0.7.0] — 2026-06-15
 
 Revision v2 — Phase R11: video walkthroughs for all 8 apps (table in README + `repos/*/docs/videos/`).
