@@ -3,6 +3,23 @@
 All notable changes to **Travel Rescue — Ecosystem hub**. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versioning is [SemVer](https://semver.org/).
 
+## [0.7.0] — 2026-06-15
+
+Revision v2 — Phase R11: video walkthroughs for all 8 apps (table in README + `repos/*/docs/videos/`).
+
+## [0.6.0] — 2026-06-15
+
+Revision v2 — Phase R11: ecosystem refresh.
+
+### Added
+- **`docs/REVISION-V2.md`** — the ecosystem-level map of the revision: node + trust tiers, the sealed custody
+  chain, modular rent/keep pricing, Kit Protection (discretionary guarantee, never insurance), deployment
+  shapes/feature flags, and what each surface does in v2.
+
+### Changed
+- **`VERSIONS.md`** + README test badge refreshed to the current versions (customer 0.39.0 · admin 0.12.0 ·
+  partner 0.7.0 · servicer 0.6.0 · driver 0.6.0) and **130 backend tests**.
+
 ## [0.5.2] — 2026-06-14
 
 Phase H — dependency pass complete (**0 advisories everywhere**).

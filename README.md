@@ -11,7 +11,7 @@ delivered), use it, and return it — anywhere in the world.
 
 ![Apps](https://img.shields.io/badge/apps-8%20repos-4F46E5)
 ![Backend](https://img.shields.io/badge/backend-Convex-4F46E5)
-![Tests](https://img.shields.io/badge/backend%20tests-87%20passing-1E8A5F)
+![Tests](https://img.shields.io/badge/backend%20tests-130%20passing-1E8A5F)
 ![i18n](https://img.shields.io/badge/i18n-16%20languages-7A5AF8)
 ![Payments](https://img.shields.io/badge/payments-single%20active%20provider-FFC233)
 ![White-label](https://img.shields.io/badge/white--label-runtime-7A5AF8)
@@ -20,7 +20,29 @@ delivered), use it, and return it — anywhere in the world.
 _This repo is the **ecosystem bundle** — it carries the **full source of every repo** under [`repos/`](repos/),
 a **per-app screenshot tour** in [`gallery/`](gallery/), and this map of the whole product family._
 
+_Now on **Revision v2** — a node + trust model with a sealed custody chain and modular rent/keep pricing.
+See **[`docs/REVISION-V2.md`](docs/REVISION-V2.md)**._
+
 </div>
+
+---
+
+## 🎥 Video walkthroughs
+
+Real screen recordings of each app's main flows (`.webm` — committed in each repo under `docs/videos/`, mirrored
+here under `repos/<repo>/docs/videos/`). GitHub shows a **View raw** download for `.webm`; click through to play.
+_Host them on YouTube/Loom and paste links in the Hosted column for inline players._
+
+| App | What it shows | File | Hosted |
+|---|---|---|---|
+| **Customer** | Build-your-kit (rent/keep + buyout, protection) · custody & seal trail | [webm](repos/travel-rescue-customer/docs/videos/customer-walkthrough.webm) | _(add)_ |
+| **Admin** | Nodes & trust · catalogue/pricing · custody audit · protection claims · deployment flags | [webm](repos/travel-rescue-admin/docs/videos/admin-walkthrough.webm) | _(add)_ |
+| **Partner** | Node-operator station — sealed dispense/receive + never-open rule | [webm](repos/travel-rescue-partner/docs/videos/partner-walkthrough.webm) | _(add)_ |
+| **Servicer** | QC inspector — open sealed returns → pass/fail | [webm](repos/travel-rescue-servicer/docs/videos/servicer-walkthrough.webm) | _(add)_ |
+| **Driver** | Sealed-custody courier — never-open + seal-intact gate | [webm](repos/travel-rescue-driver/docs/videos/driver-walkthrough.webm) | _(add)_ |
+| **Website** | Marketing scroll — hero → pricing → CTA | [webm](repos/travel-rescue-website/docs/videos/website-walkthrough.webm) | _(add)_ |
+| **Operator toolkit** | Revenue / data / handbook / theme studio | [webm](repos/travel-rescue-operator-toolkit/docs/videos/toolkit-walkthrough.webm) | _(add)_ |
+| **Internal ops** | Insights / health / settlements / release / incident | [webm](repos/travel-rescue-internal-ops/docs/videos/internalops-walkthrough.webm) | _(add)_ |
 
 ---
 
