@@ -243,14 +243,12 @@ multi-city marketplace — each step mapped to the Admin tab / app / toolkit tha
 
 <img src="./gallery/marketing-onepager.png" width="520" alt="Brandable marketing one-pager" />
 
-## Roadmap (snapshot)
+## Status & roadmap
 
-✅ Customer loop (browse → book → pay → track → rate) · Admin console (Phase 4) · 5-app real sessions +
-notifications · multi-party fee/payout engine · payment adapter (single active provider) · de-brand /
-white-label hardening · **renting-spot hosts (P2P walk-in)** · **website + operator-toolkit + internal-ops
-(full apps)**
-🔄 Provider payments/fees parity + driver generalization · B2B docs (setup + 30/60/90 playbook + marketing)
-⏳ Live provider checkout (keys-in) · native maps · internal-ops live `metrics.read` endpoint
+**distribution bundle — aggregate snapshot** (v0.8.1). Part of the Travel Rescue ecosystem — the full, canonical status register (what's shipped ecosystem-wide and the standards/hardening backlog) lives in **`travel-rescue-customer/ROADMAP.md`**.
+
+- **Shipped here:** the full source of every repo under `repos/`, the screenshot gallery, walkthrough videos, and the B2B docs (setup + launch playbook + marketing one-pager).
+- **Ahead (tracked centrally):** real auth, real payment capture, native mobile builds, and the trust/safety/compliance + testing/docs hardening backlog; refreshed per release.
 
 ## FAQ
 
