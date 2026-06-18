@@ -1,0 +1,30 @@
+{
+  "name": "@rebound/internal-ops",
+  "version": "0.5.3",
+  "license": "SEE LICENSE IN LICENSE",
+  "private": true,
+  "type": "module",
+  "description": "Travel Rescue — internal staff ops console: live platform insights, tenant health, release control, incident response. Client-side SPA, white-label.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "release": "bash scripts/make-release.sh"
+  },
+  "dependencies": {
+    "convex": "^1.41.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^6.0.2",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.6.3",
+    "vite": "^8.0.16"
+  }
+}

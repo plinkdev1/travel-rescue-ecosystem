@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" role="img" aria-label="rebound">
+  <!-- On-light mark — indigo badge, white dots. Use on white / light backgrounds. -->
+  <circle cx="50" cy="50" r="50" fill="#4F46E5"/>
+  <g fill="#FFFFFF">
+    <circle cx="63.24" cy="39.71" r="12.94"/>
+    <circle cx="33.82" cy="35.29" r="5.88"/>
+    <circle cx="29.41" cy="48.82" r="7.06"/>
+    <circle cx="38.24" cy="60.59" r="5.88"/>
+    <circle cx="51.18" cy="65.88" r="5"/>
+  </g>
+</svg>

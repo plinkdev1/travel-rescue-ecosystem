@@ -1,0 +1,14 @@
+﻿node_modules/
+.expo/
+.next/
+dist/
+.turbo/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+
+# Versioned release ZIPs are delivered to the reviewer, not committed.
+/releases/
+next-env.d.ts
