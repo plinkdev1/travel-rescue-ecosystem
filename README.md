@@ -1,270 +1,140 @@
 <div align="center">
 
-# 🧳 Travel Rescue — the on-demand travel rescue-kit platform
+<img src="./docs/brand/readme-banner.jpg" alt="Travel Rescue — Every app, every screen" width="100%" />
 
-**A complete, white-label, multi-sided marketplace.** When a traveller loses access to their
-belongings, they rent a pre-packed emergency **rescue kit** from a nearby point (or have it
-delivered), use it, and return it — anywhere in the world.
+# Travel Rescue · Ecosystem bundle
 
-`Expo + React Native` · `Next.js` · `Convex (real-time)` · `Lemon Squeezy MoR · Stripe · PayPal`
-· `16 languages (RTL)` · `100% white-label` · `Proprietary`
+**The source of every repo, a screenshot tour of each surface, and the documents that tie the product together.**
 
-![Apps](https://img.shields.io/badge/apps-8%20repos-4F46E5)
-![Backend](https://img.shields.io/badge/backend-Convex-4F46E5)
-![Tests](https://img.shields.io/badge/backend%20tests-130%20passing-1E8A5F)
-![i18n](https://img.shields.io/badge/i18n-16%20languages-7A5AF8)
-![Payments](https://img.shields.io/badge/payments-single%20active%20provider-FFC233)
-![White-label](https://img.shields.io/badge/white--label-runtime-7A5AF8)
-![License](https://img.shields.io/badge/license-Proprietary-16161A)
-
-_This repo is the **ecosystem bundle** — it carries the **full source of every repo** under [`repos/`](repos/),
-a **per-app screenshot tour** in [`gallery/`](gallery/), and this map of the whole product family._
-
-_Now on **Revision v2** — a node + trust model with a sealed custody chain and modular rent/keep pricing.
-See **[`docs/REVISION-V2.md`](docs/REVISION-V2.md)**._
+![version](https://img.shields.io/badge/version-0.8.1-FF5A1F)
+![status](https://img.shields.io/badge/status-proof%20of%20concept-141414)
+![role](https://img.shields.io/badge/role-Bundle-6B6862)
+![backend tests](https://img.shields.io/badge/backend%20tests-279%20tests-1E8A5F)
 
 </div>
 
----
+> [!NOTE]
+> **This is a proof of concept**, built end to end by one developer to show product and
+> engineering range: 8 apps on one real-time backend, white-label from day one, in
+> two brand editions. It is not a launched company. Cities, prices, reviews and brands on
+> screen are samples; payments are simulated.
 
-## 🎥 Video walkthroughs
+## The idea in one minute
 
-Real screen recordings of each app's main flows (`.webm` — committed in each repo under `docs/videos/`, mirrored
-here under `repos/<repo>/docs/videos/`). GitHub shows a **View raw** download for `.webm`; click through to play.
-_Host them on YouTube/Loom and paste links in the Hosted column for inline players._
+**The problem.** Millions of bags go astray every year, and the traveller standing at an
+empty carousel has the same problem every time: nothing to wear tonight, nothing to brush
+their teeth with, and a day of shopping ahead of them. The cause varies — the airline lost
+it, it was stolen while they looked the other way, it went over the side of a boat — the
+moment doesn't.
 
-| App | What it shows | File | Hosted |
-|---|---|---|---|
-| **Customer** | Build-your-kit (rent/keep + buyout, protection) · custody & seal trail | [webm](repos/travel-rescue-customer/docs/videos/customer-walkthrough.webm) | _(add)_ |
-| **Admin** | Nodes & trust · catalogue/pricing · custody audit · protection claims · deployment flags | [webm](repos/travel-rescue-admin/docs/videos/admin-walkthrough.webm) | _(add)_ |
-| **Partner** | Node-operator station — sealed dispense/receive + never-open rule | [webm](repos/travel-rescue-partner/docs/videos/partner-walkthrough.webm) | _(add)_ |
-| **Servicer** | QC inspector — open sealed returns → pass/fail | [webm](repos/travel-rescue-servicer/docs/videos/servicer-walkthrough.webm) | _(add)_ |
-| **Driver** | Sealed-custody courier — never-open + seal-intact gate | [webm](repos/travel-rescue-driver/docs/videos/driver-walkthrough.webm) | _(add)_ |
-| **Website** | Marketing scroll — hero → pricing → CTA | [webm](repos/travel-rescue-website/docs/videos/website-walkthrough.webm) | _(add)_ |
-| **Operator toolkit** | Revenue / data / handbook / theme studio | [webm](repos/travel-rescue-operator-toolkit/docs/videos/toolkit-walkthrough.webm) | _(add)_ |
-| **Internal ops** | Insights / health / settlements / release / incident | [webm](repos/travel-rescue-internal-ops/docs/videos/internalops-walkthrough.webm) | _(add)_ |
+**The answer.** A sealed, ready-packed rescue kit — clothes in their size, new toiletries,
+a charger, a bag — waiting at a café, hotel or locker nearby, or delivered, in about twenty
+minutes. When the luggage turns up, they reseal the kit and drop it at any point and the
+deposit comes back. Or they keep it and pay its full value. Nobody has to decide at the
+worst moment of their trip.
 
----
+**Why it can work.** Brands pay for a place in the kits, tier by tier — a captive,
+high-intent customer opening their product at exactly the moment they need it. And the hard
+part, a network of lockers and partner shops in every city, already exists: a luggage-storage
+network could carry the kits on shelves it already has, for the same travellers.
 
-## Product tour — every surface
+## What this repository is
 
-A representative set per app. Each repo carries its **full** screenshot set under `repos/<repo>/docs/screenshots/`.
+The map of the whole product family, for someone reviewing it in one place: a screenshot tour
+of every surface, the documents that explain how the pieces fit, and a source snapshot of every
+app under [`repos/`](./repos) (dated in [`VERSIONS.md`](./VERSIONS.md)). The live code is in the
+individual repositories listed under *The platform* below; when the two differ, the repositories win.
 
-### 🧳 Customer app — _browse → book → pay → track → rate · 16 languages (RTL)_
+## Product tour
+
+### Traveller's app — find, book, pay, follow, return, rate · 16 languages
 
 |  |  |  |  |
 |:--:|:--:|:--:|:--:|
-| <img src="./gallery/customer-home.png" width="195" alt="Home / map" /> | <img src="./gallery/customer-spot.png" width="195" alt="Rescue point detail" /> | <img src="./gallery/customer-dates.png" width="195" alt="Pick dates" /> | <img src="./gallery/customer-booking.png" width="195" alt="Booking review" /> |
-| <img src="./gallery/customer-track.png" width="195" alt="Live tracking" /> | <img src="./gallery/customer-rate.png" width="195" alt="Rate & review" /> | <img src="./gallery/customer-notifications.png" width="195" alt="Notifications" /> | <img src="./gallery/customer-languages.png" width="195" alt="16 languages (RTL)" /> |
+| <img src="./gallery/customer-home.png" width="195" alt="Map of nearby rescue points" /> | <img src="./gallery/customer-spot.png" width="195" alt="A rescue point" /> | <img src="./gallery/customer-dates.png" width="195" alt="Choose dates" /> | <img src="./gallery/customer-booking.png" width="195" alt="Booking review" /> |
+| <img src="./gallery/customer-track.png" width="195" alt="Following the sealed kit" /> | <img src="./gallery/customer-rate.png" width="195" alt="Rating" /> | <img src="./gallery/customer-notifications.png" width="195" alt="Notifications" /> | <img src="./gallery/customer-languages.png" width="195" alt="16 languages, right-to-left included" /> |
 
-### 🖥️ Admin & Merchant console — _KPIs · payments · fees · white-label · brand portal_
-
-<p>
-<img src="./gallery/admin-overview.png" width="260" alt="Overview KPIs" /> <img src="./gallery/admin-reservations.png" width="260" alt="Reservations" /> <img src="./gallery/admin-payments.png" width="260" alt="Payments — single active provider" /> <img src="./gallery/admin-fees.png" width="260" alt="Fees & payouts" /> <img src="./gallery/admin-white-label.png" width="260" alt="White-label editor" /> <img src="./gallery/admin-brand.png" width="260" alt="Brand portal" />
-</p>
-
-### 🏪 Partner app — _agents · spots · renting-spot **hosts** (walk-in)_
-
-<p>
-<img src="./gallery/partner-queue.png" width="140" alt="Job queue" /> <img src="./gallery/partner-job.png" width="140" alt="QR handover/return" /> <img src="./gallery/partner-walkin.png" width="140" alt="Host rent-to-a-walk-in" />
-</p>
-
-### 🧼 Servicer app — _inspect returned kits · quality outcome · earnings_
-
-<p>
-<img src="./gallery/servicer-queue.png" width="140" alt="Inspection queue" /> <img src="./gallery/servicer-job.png" width="140" alt="Quality outcome" /> <img src="./gallery/servicer-earnings.png" width="140" alt="Earnings" />
-</p>
-
-### 🚚 Driver app — _delivery/pickup legs · navigate (Maps/Waze) · per-leg earnings_
-
-<p>
-<img src="./gallery/driver-queue.png" width="140" alt="Available legs" /> <img src="./gallery/driver-leg.png" width="140" alt="Leg detail / navigate" /> <img src="./gallery/driver-earnings.png" width="140" alt="Per-leg earnings" />
-</p>
-
-### 🌐 Marketing website — _brandable landing site (hero · pricing · delivery)_
+### Marketing website — two editions, four kit tiers
 
 |  |  |
 |:--:|:--:|
-| <img src="./gallery/website-hero.png" width="400" alt="Hero — rating, search & trust chips" /> | <img src="./gallery/website-kits.png" width="400" alt="Kit tiers & pricing" /> |
-| <img src="./gallery/website-how.png" width="400" alt="How it works" /> | <img src="./gallery/website-delivery.png" width="400" alt="Delivery callout" /> |
+| <img src="./gallery/website-hero.png" width="400" alt="Home page with offer badge" /> | <img src="./gallery/website-kits.png" width="400" alt="Essentials, Comfort, Premium and Luxury" /> |
+| <img src="./gallery/website-how.png" width="400" alt="Every kit, item by item" /> | <img src="./gallery/website-delivery.png" width="400" alt="Luxury Kit page" /> |
 
-### 🧰 Operator toolkit (B2B clients) — _plan revenue · import data · generate handbook · brand it_
+### Admin and brand console
 
-|  |  |
-|:--:|:--:|
-| <img src="./gallery/toolkit-revenue.png" width="400" alt="Revenue estimator" /> | <img src="./gallery/toolkit-data.png" width="400" alt="Data importer" /> |
-| <img src="./gallery/toolkit-handbook.png" width="400" alt="Ops handbook generator" /> | <img src="./gallery/toolkit-theme.png" width="400" alt="Theme studio — white-label" /> |
+<p>
+<img src="./gallery/admin-overview.png" width="260" alt="Overview" /> <img src="./gallery/admin-reservations.png" width="260" alt="Reservations" /> <img src="./gallery/admin-payments.png" width="260" alt="Payments — one provider at a time" /> <img src="./gallery/admin-fees.png" width="260" alt="Fees and payouts" /> <img src="./gallery/admin-white-label.png" width="260" alt="White-label theme" /> <img src="./gallery/admin-brand.png" width="260" alt="Brand portal" />
+</p>
 
-### 🛠️ Internal ops (creators) — _insights · tenant health · settlements · releases · incidents_
+### Rescue points, couriers and servicers
+
+<p>
+<img src="./gallery/partner-queue.png" width="140" alt="Rescue point queue" /> <img src="./gallery/partner-job.png" width="140" alt="Hand-over with seal check" /> <img src="./gallery/partner-walkin.png" width="140" alt="Walk-in rental" /> <img src="./gallery/driver-queue.png" width="140" alt="Courier: available legs" /> <img src="./gallery/driver-leg.png" width="140" alt="Courier: a leg" /> <img src="./gallery/driver-earnings.png" width="140" alt="Courier: pay per leg" /> <img src="./gallery/servicer-queue.png" width="140" alt="Servicer: returned kits" /> <img src="./gallery/servicer-job.png" width="140" alt="Servicer: inspection outcome" />
+</p>
+
+### Operator toolkit and internal operations
 
 |  |  |  |
 |:--:|:--:|:--:|
-| <img src="./gallery/internalops-insights.png" width="265" alt="Ops Insights chat" /> | <img src="./gallery/internalops-health.png" width="265" alt="Tenant Health board" /> | <img src="./gallery/internalops-settlements.png" width="265" alt="Settlements split explorer" /> |
-| <img src="./gallery/internalops-release.png" width="265" alt="Release Console" /> | <img src="./gallery/internalops-incident.png" width="265" alt="Incident Commander" /> | <img src="./gallery/internalops-providers.png" width="265" alt="Ops Insights — payment providers" /> |
+| <img src="./gallery/toolkit-revenue.png" width="265" alt="Revenue planner" /> | <img src="./gallery/toolkit-theme.png" width="265" alt="Theme studio" /> | <img src="./gallery/toolkit-handbook.png" width="265" alt="Operator handbook" /> |
+| <img src="./gallery/internalops-health.png" width="265" alt="Tenant health" /> | <img src="./gallery/internalops-settlements.png" width="265" alt="Settlements" /> | <img src="./gallery/internalops-incident.png" width="265" alt="Incidents" /> |
 
-## What this is
+## Documents
 
-Travel Rescue is **one real-time backend** powering a family of role-specific apps. It's built from
-day one as a **multi-tenant, white-label B2B product**: a client forks it, sets a theme + a few keys,
-and operates their own branded rescue-kit marketplace in days — not months. Every commercial lever
-(pricing, fee splits, payouts, subscriptions, discounts, referrals, markets, roles) is **operator-tunable
-in the Admin console with no redeploys**.
+- [Architecture](./docs/ARCHITECTURE.md) — one backend, the data model, real time, the one-provider rule
+- [Business model](./docs/BUSINESS-MODEL.md) — where the money comes from and where each lever is set
+- [White-label](./docs/WHITE-LABEL.md) — theme, languages, per-operator settings, a rebrand checklist
+- [Launch playbook](./docs/LAUNCH-PLAYBOOK.md) — a 30/60/90-day plan for a new operator
+- [Revision v2](./docs/REVISION-V2.md) — rescue points as nodes, the sealed custody chain, rent-or-keep pricing
+- [Engine family](./docs/ENGINE-FAMILY.md) — what else the same on-demand engine can run
+- [Marketing one-pager](./marketing/onepager.html) — self-contained; open it or print it to PDF
 
-> **It's the inverse of luggage storage.** Luggage-storage networks use existing local infrastructure
-> (cafés, shops, hotels, lockers) to take bags *in*; Travel Rescue uses the same network shape, reversed,
-> to hand emergency kits *out* — a credible new vertical and a natural strategic companion to the wider
-> luggage-storage category.
+## The platform
 
-## The apps
+One Convex backend, owned by [travel-rescue-customer](https://github.com/plinkdev1/travel-rescue-customer), and the
+apps around it. Each app is its own repository and talks to the backend through one typed
+API file generated from the backend (261 public functions).
 
-| App | Surface | Persona | What they do |
+| Repository | For | Built with | What it does |
 |---|---|---|---|
-| **Customer** | Expo (iOS/Android/web) | Travellers | Browse map, choose collect/return point + driver, book, pay, track live, rate, get notified |
-| **Admin & Merchant** | Next.js | Operators · brand partners | KPIs, reservations, deposit lifecycle, **multi-party payout ledger**, integrations/keys, payment-provider selector, fees, monetization, markets + geofences, **users/RBAC**, **brand portal**, reviews moderation, white-label editor |
-| **Partner** | Expo | Agents · spots · **hosts** | Job queue, accept, QR handover/return, live location, earnings, **"rent to a walk-in" host flow** |
-| **Servicer** | Expo | Maintenance | Inspect returned kits, set quality outcome (launder/recycle/dispose/return-to-brand), earnings |
-| **Driver** | Expo | Couriers | Available delivery/pickup legs, navigate (Maps/Waze), live broadcast, per-leg earnings |
-| **Website** | Vite SPA | Prospects | Brandable marketing landing site |
-| **Operator toolkit** | Vite SPA | B2B clients | Plan revenue, import spots data, generate an ops handbook |
-| **Internal ops** | Vite SPA | Platform staff | Live insights, tenant health, release control, incident response |
+| [travel-rescue-customer](https://github.com/plinkdev1/travel-rescue-customer) | Travellers | Expo (iOS · Android · web) | customer app + backend |
+| [travel-rescue-partner](https://github.com/plinkdev1/travel-rescue-partner) | Rescue points: spot owners, agents, hosts | Expo (mobile) | rescue points |
+| [travel-rescue-driver](https://github.com/plinkdev1/travel-rescue-driver) | Couriers | Expo (mobile) | delivery and returns |
+| [travel-rescue-servicer](https://github.com/plinkdev1/travel-rescue-servicer) | Service partners | Expo (mobile) | inspection and refurbishment |
+| [travel-rescue-admin](https://github.com/plinkdev1/travel-rescue-admin) | Operators and brand partners | Next.js (web) | Admin and brand console |
+| [travel-rescue-internal-ops](https://github.com/plinkdev1/travel-rescue-internal-ops) | Platform staff | Vite (web) | Internal operations console |
+| [travel-rescue-operator-toolkit](https://github.com/plinkdev1/travel-rescue-operator-toolkit) | New operators | Vite (web) | Operator toolkit |
+| [travel-rescue-website](https://github.com/plinkdev1/travel-rescue-website) | Visitors | Vite (web) | two editions |
 
-All apps talk to **one Convex backend** (one-backend, many-apps marketplace model). The multi-party
-economy, fee engine, auth/sessions, notifications and RBAC are shared — built once, consumed everywhere.
+The same apps ship as a second brand, **Rebound**, in
+[rebound-ecosystem-bundle](https://github.com/plinkdev1/rebound-ecosystem-bundle); everything visual comes from the
+tenant's theme, so a new edition is configuration, not a fork. The whole family, with a
+screenshot tour of every surface, is in [travel-rescue-ecosystem](https://github.com/plinkdev1/travel-rescue-ecosystem).
 
-## Architecture
+## Where it stands
 
-```
-                         ┌──────────────────────────────────────────────┐
-                         │            Convex backend (canonical)         │
-                         │  schema · functions · real-time subscriptions │
-                         │  auth/sessions · RBAC (+owner) · notifications │
-                         │  pricing · multi-party fee/payout engine      │
-                         │  payments adapter (ONE active provider)       │
-                         │  integrations key-store (encrypted)           │
-                         └───────────────┬──────────────────────────────┘
-                                         │  (real-time, typed)
-   ┌──────────────┬──────────────┬───────┴───────┬──────────────┬──────────────┐
-   ▼              ▼              ▼               ▼              ▼              ▼
- Customer       Admin &        Partner         Servicer       Driver      (website /
- (Expo)         Merchant       (Expo)          (Expo)         (Expo)       toolkit /
-                (Next.js)      agents/spots/   maintenance    couriers     internal-ops)
- travellers     operators      hosts
-```
+What is verified:
 
-White-label theme (colours, type, button shape, logos, splash, favicon) + 16-language catalogues are
-read at runtime, so reskinning a tenant reskins **every** app live.
+- The backend's 279 tests in 58 files run in memory with `convex-test`, and the type
+  checker passes in every app.
+- Real browser journeys drive the customer, partner, driver, servicer and admin apps against a
+  local backend: sign in, invitations, hand-overs, deliveries, inspections, money actions.
+- Sign-in is real (Convex Auth): every function finds the caller from the session, never from
+  an argument; each app has its own sign-in; staff join by invitation only.
 
-## Built-in business model (operator-tunable, no redeploys)
+What is not done yet, on purpose and in writing
+([audit](https://github.com/plinkdev1/travel-rescue-customer/blob/main/docs/AUDIT-2026-11.md)):
 
-| Revenue stream | Configured in |
-|---|---|
-| Rental + refundable deposit (Merchant of Record) | Admin → Payments |
-| **Multi-party fee splits** — handler · returner · delivery · pickup · storage · servicer · host · platform · brand | Admin → Fees & payouts |
-| Subscriptions · discount codes · referrals | Admin → Monetization |
-| Sponsored items / brand revenue share | Admin → Brand portal |
-| Host walk-in (P2P) commission | Fee engine (host = handler/returner) |
+- **Payments are simulated.** Stripe Connect is the proposed provider, pending the owner's
+  decision; exactly one provider is ever active per operator.
+- **Third-party keys are obfuscated, not encrypted**, in the Integrations table. Real
+  encryption comes before any real key is stored.
+- Tenant separation and money handling are being hardened in the order the audit sets.
 
-**Exactly one payment provider is active per tenant** (structurally enforced — no duplicate payouts).
-Lemon Squeezy is the default Merchant of Record; Stripe / PayPal are optional. With no live key the whole
-loop runs in clearly-labelled **test mode**, so development is never blocked.
+## Ownership
 
-## 🌍 The "lost phone too" play — renting-spot hosts
-
-A traveller can lose their phone along with everything else. So **any short-stay host** (a renting-spot
-host partner) can rent a kit to a **walk-in** right from their own front desk — no app, no phone on the
-traveller's side. The host drives the rental and hands over a pickup code; they earn the standard
-handler/returner cut. One percent of the world's short-stay hosts signed up = rescue points nearly
-everywhere.
-
-## On-demand engine family — what we can build on demand
-
-Travel Rescue is one engine in a broader family of **multi-sided, on-demand marketplace platforms**.
-The same stack, white-label model and operator console extend — **on demand, under a development
-contract** — to other engine types. We think in *engines*, not verticals, so a new vertical in a
-known engine is a fast re-skin, and a new engine expands what a client can launch:
-
-| Engine | What changes | Example verticals |
-|---|---|---|
-| **Rental & custody** _(this platform)_ | the item returns: deposits, return, condition, reverse logistics | luggage/gear/tool/bike/car/fashion rental |
-| **Booking & reservation** | calendar/slot yield + capacity (no custody) | stays, appointments, spaces, classes, tickets |
-| **Delivery / last-mile** | merchant catalog + courier + 3-way split | food, grocery, pharmacy, retail same-day |
-| **On-demand dispatch** | real-time matching + live movement + surge | ride-hailing, courier-now, roadside, "pro now" |
-| **Services / quote-&-job** | RFQ/bidding + job lifecycle + escrow + vetting | home services, trades, field services |
-| **P2P listings & commerce** | discovery/search + peer supply + escrow + trust | resale, peer rental, marketplaces |
-
-Engagements are offered in **Lite** (self-serve white-label) and **Premium** (done-for-you setup +
-vertical add-ons) tiers. _Talk to us about your vertical._
-
-## Trust, safety & compliance
-
-- **RBAC everywhere** — least-privilege roles (incl. an `owner` superadmin); every privileged action is
-  enforced server-side. **No self-signup** — accounts are provisioned by an admin/owner.
-- **Keys never in code** — all third-party credentials live encrypted in the Admin Integrations store,
-  read server-side only.
-- **Regulated rails** — payments + deposits + payouts ride Stripe Connect / PayPal / Lemon Squeezy (MoR).
-  The platform never custodies funds itself.
-- **Privacy by design / GDPR-ready** — location is sensitive personal data; privacy-first handling is part
-  of the Premium tier (DPO-led).
-
-## Repositories
-
-**This bundle contains the full source of every repo** under [`repos/`](repos/) — clone-and-run, not just
-links. Latest versions are tracked in [`VERSIONS.md`](VERSIONS.md); the per-app screenshot tour is in
-[`gallery/`](gallery/). (Dependencies + build artifacts are excluded; run `npm install` / `pnpm install`
-per repo.)
-
-| Repo | Version | Role |
-|---|---|---|
-| `travel-rescue-customer` | 0.29.3 | **Canonical** — Expo customer app **+ the Convex backend** + shared packages |
-| `travel-rescue-admin` | 0.11.2 | Next.js admin & merchant console |
-| `travel-rescue-partner` | 0.6.3 | Expo agent / spot / host app |
-| `travel-rescue-servicer` | 0.5.3 | Expo maintenance app |
-| `travel-rescue-driver` | 0.5.3 | Expo courier app |
-| `travel-rescue-website` | 0.3.1 | Brandable marketing landing site (hero · pricing · coverage · CTA) |
-| `travel-rescue-operator-toolkit` | 0.2.1 | B2B client toolkit (revenue · data · handbook · theme studio) |
-| `travel-rescue-internal-ops` | 0.3.1 | Creators' internal ops console — full SPA (insights · health · settlements · release · incident) |
-
-## Documentation map
-
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — backend, data model, real-time, the single-provider rule
-- [`docs/BUSINESS-MODEL.md`](docs/BUSINESS-MODEL.md) — revenue streams + where each is tuned
-- [`docs/WHITE-LABEL.md`](docs/WHITE-LABEL.md) — theming, i18n, per-tenant config, rebrand checklist
-- [`docs/ENGINE-FAMILY.md`](docs/ENGINE-FAMILY.md) — the on-demand engine family + what's available on demand
-- [`docs/LAUNCH-PLAYBOOK.md`](docs/LAUNCH-PLAYBOOK.md) — the **30/60/90-day** operator launch plan
-- [`marketing/onepager.html`](marketing/onepager.html) — a **brandable marketing one-pager** (self-contained HTML; open or print to PDF)
-- [`VERSIONS.md`](VERSIONS.md) — distribution manifest · [`repos/`](repos/) — **full source of every repo** · [`gallery/`](gallery/) — per-app screenshot tour
-
-## Sales & launch kit
-
-A brandable **marketing one-pager** ([`marketing/onepager.html`](marketing/onepager.html) — self-contained, no
-build; open in a browser or print to PDF) and a **30/60/90-day launch playbook**
-([`docs/LAUNCH-PLAYBOOK.md`](docs/LAUNCH-PLAYBOOK.md)) that takes a tenant from provisioning to a scaling,
-multi-city marketplace — each step mapped to the Admin tab / app / toolkit that does the job.
-
-<img src="./gallery/marketing-onepager.png" width="520" alt="Brandable marketing one-pager" />
-
-## Status & roadmap
-
-**distribution bundle — aggregate snapshot** (v0.8.1). Part of the Travel Rescue ecosystem — the full, canonical status register (what's shipped ecosystem-wide and the standards/hardening backlog) lives in **`travel-rescue-customer/ROADMAP.md`**.
-
-- **Shipped here:** the full source of every repo under `repos/`, the screenshot gallery, walkthrough videos, and the B2B docs (setup + launch playbook + marketing one-pager).
-- **Ahead (tracked centrally):** real auth, real payment capture, native mobile builds, and the trust/safety/compliance + testing/docs hardening backlog; refreshed per release.
-
-## FAQ
-
-**Is this production-ready?** It's a complete, demoable platform PoC with a real backend and 80+ tests;
-go-live needs the client's own keys (payments/maps/email/push) entered in Admin — no code changes.
-**Can we rebrand it?** Yes — theme + name + locales + assets are per-tenant config; reskinning is the
-default path. **Can you build us a different marketplace (delivery / booking / ride-hailing)?** Yes — see
-the engine family above; that's the core of what we do.
-
-## License
-
-Proprietary — © 2026. No third-party trademarks are used; all sample brands are fictional stand-ins.
-
-## 📄 Ownership & license
-
-Proprietary software. Intellectual property is **retained by [Developer]**; **[Client]** holds a
-**perpetual license** to run, modify, and deploy it (see [`LICENSE`](LICENSE)). Your deployment, data,
-keys, and branding are yours. The builder's involvement ends at handover; ongoing support is a separate,
-optional contract. Full statement: [`docs/OWNERSHIP.md`](docs/OWNERSHIP.md).
+© 2026 [plinkdev1](https://github.com/plinkdev1). All rights reserved. Shared for evaluation as a proof of concept;
+no licence to use, copy or deploy it is granted without written permission. Brand names inside
+the kits are fictional stand-ins. Payment-scheme and other third-party marks belong to their
+owners and appear only to show accepted payment methods.
