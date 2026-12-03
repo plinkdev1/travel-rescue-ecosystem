@@ -6,8 +6,7 @@
 
 **The source of every repo, a screenshot tour of each surface, and the documents that tie the product together.**
 
-![version](https://img.shields.io/badge/version-0.8.2-FF5A1F)
-![status](https://img.shields.io/badge/status-proof%20of%20concept-141414)
+![status](https://img.shields.io/badge/status-proof%20of%20concept-FF5A1F)
 ![role](https://img.shields.io/badge/role-Bundle-6B6862)
 ![backend tests](https://img.shields.io/badge/backend%20tests-279%20tests-1E8A5F)
 
