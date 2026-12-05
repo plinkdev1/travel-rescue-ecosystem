@@ -10,6 +10,8 @@
 ![role](https://img.shields.io/badge/role-Bundle-6B6862)
 ![backend tests](https://img.shields.io/badge/backend%20tests-279%20tests-1E8A5F)
 
+<a href="#the-idea-in-one-minute">The idea</a> · <a href="#the-storefront">The storefront</a> · <a href="#what-this-repository-is">This repository</a> · <a href="#the-platform">The platform</a> · <a href="#where-it-stands">Where it stands</a> · <a href="#ownership">Ownership</a>
+
 </div>
 
 > [!NOTE]
@@ -37,6 +39,17 @@ high-intent customer opening their product at exactly the moment they need it. A
 part, a network of lockers and partner shops in every city, already exists: a luggage-storage
 network could carry the kits on shelves it already has, for the same travellers.
 
+## The storefront
+
+The Travel Rescue website — how a traveller first meets the product. Four kit tiers, a booking flow
+in the commerce style, built for phones first.
+
+| Home | Four kit tiers |
+|:---:|:---:|
+| <img src="./docs/brand/site-home.png" width="420" alt="Travel Rescue home page" /> | <img src="./docs/brand/site-kits.png" width="420" alt="Travel Rescue kit tiers: Essentials, Comfort, Premium, Luxury" /> |
+| **A kit page** | **On a phone** |
+| <img src="./docs/brand/site-kit-page.png" width="420" alt="Travel Rescue Luxury Kit page" /> | <img src="./docs/brand/site-phone.png" width="200" alt="Travel Rescue home page on a phone" /> |
+
 ## What this repository is
 
 The map of the whole product family, for someone reviewing it in one place: a screenshot tour
@@ -52,13 +65,6 @@ individual repositories listed under *The platform* below; when the two differ, 
 |:--:|:--:|:--:|:--:|
 | <img src="./gallery/customer-home.png" width="195" alt="Map of nearby rescue points" /> | <img src="./gallery/customer-spot.png" width="195" alt="A rescue point" /> | <img src="./gallery/customer-dates.png" width="195" alt="Choose dates" /> | <img src="./gallery/customer-booking.png" width="195" alt="Booking review" /> |
 | <img src="./gallery/customer-track.png" width="195" alt="Following the sealed kit" /> | <img src="./gallery/customer-rate.png" width="195" alt="Rating" /> | <img src="./gallery/customer-notifications.png" width="195" alt="Notifications" /> | <img src="./gallery/customer-languages.png" width="195" alt="16 languages, right-to-left included" /> |
-
-### Marketing website — two editions, four kit tiers
-
-|  |  |
-|:--:|:--:|
-| <img src="./gallery/website-hero.png" width="400" alt="Home page with offer badge" /> | <img src="./gallery/website-kits.png" width="400" alt="Essentials, Comfort, Premium and Luxury" /> |
-| <img src="./gallery/website-how.png" width="400" alt="Every kit, item by item" /> | <img src="./gallery/website-delivery.png" width="400" alt="Luxury Kit page" /> |
 
 ### Admin and brand console
 
@@ -122,8 +128,7 @@ What is verified:
 - Sign-in is real (Convex Auth): every function finds the caller from the session, never from
   an argument; each app has its own sign-in; staff join by invitation only.
 
-What is not done yet, on purpose and in writing
-([audit](https://github.com/plinkdev1/travel-rescue-customer/blob/main/docs/AUDIT-2026-11.md)):
+What is not done yet, on purpose and in writing ([audit](https://github.com/plinkdev1/travel-rescue-customer/blob/main/docs/AUDIT-2026-11.md)):
 
 - **Payments are simulated.** Stripe Connect is the proposed provider, pending the owner's
   decision; exactly one provider is ever active per operator.
